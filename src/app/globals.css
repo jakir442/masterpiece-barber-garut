@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+/* =========================================================
+   MASTERPIECE BARBER
+   Visual Identity: Modern Monochrome + Warm Gold
+   Branches: Cisurupan & Tarogong Kidul
+   Tailwind CSS v4
+   ========================================================= */
+
+/* 1. GLOBAL DESIGN TOKENS */
+:root {
+  color-scheme: light;
+
+  /* Base colors — dokumentasi Cisurupan */
+  --dasar: #18191b;
+  --terang: #f3f4f6;
+  --tinta: #18191b;
+
+  /* Neutral colors */
+  --silver: #b8bdc4;
+  --redup: #525558;
+  --abu: #d4d7da;
+
+  /* Surface & borders */
+  --permukaan: #ffffff;
+  --permukaan-alternatif: #efece6;
+  --garis: #d4d7da;
+  --garis-gelap: #525558;
+
+  /* Accessibility */
+  --fokus: #8e6b16;
+
+  /* Brand accents */
+  --aksen: #c9a23f;
+  --aksen-gelap: #a98426;
+  --di-atas-aksen: #18191b;
+  --aksen-hangat: #e3a741;
+
+  /* Navigation & overlay */
+  --navigasi: #18191b;
+  --navigasi-teks: #f3f4f6;
+  --overlay: rgb(24 25 27 / 65%);
+
+  /* Booking status */
+  --sukses: #15803d;
+  --peringatan: #a16207;
+  --bahaya: #b91c1c;
+  --info: #1d4ed8;
+
+  /* Barber pole */
+  --pole-terang: #f3f4f6;
+  --pole-gelap: #18191b;
+}
+
+/* =========================================================
+   2. BRANCH THEMES
+   ========================================================= */
+
+/* Cabang 1 — Cisurupan
+   Monokrom terang, LED dingin, aksen emas minimal.
+*/
+[data-cabang="cisurupan"] {
+  --dasar: #18191b;
+  --terang: #f3f4f6;
+  --tinta: #18191b;
+
+  --silver: #b8bdc4;
+  --redup: #525558;
+  --abu: #d4d7da;
+
+  --permukaan: #ffffff;
+  --permukaan-alternatif: #f3f4f6;
+  --garis: #d4d7da;
+  --garis-gelap: #8e939a;
+
+  --aksen: #c9a23f;
+  --aksen-gelap: #a98426;
+  --di-atas-aksen: #18191b;
+  --aksen-hangat: #c9a23f;
+
+  --navigasi: #18191b;
+  --navigasi-teks: #f3f4f6;
+
+  --pole-terang: #f3f4f6;
+  --pole-gelap: #18191b;
+}
+
+/* Cabang 2 — Tarogong Kidul
+   Abu gelap modern, permukaan hangat, warm LED.
+*/
+[data-cabang="tarogong-kidul"] {
+  --dasar: #1a1b1e;
+  --terang: #efece6;
+  --tinta: #1a1b1e;
+
+  --silver: #b8bdc4;
+  --redup: #525558;
+  --abu: #d4d7da;
+
+  --permukaan: #ffffff;
+  --permukaan-alternatif: #efece6;
+  --garis: #d4d7da;
+  --garis-gelap: #7d8185;
+
+  --aksen: #e3a741;
+  --aksen-gelap: #a98426;
+  --di-atas-aksen: #18191b;
+  --aksen-hangat: #e3a741;
+
+  --navigasi: #1a1b1e;
+  --navigasi-teks: #efece6;
+
+  --pole-terang: #efece6;
+  --pole-gelap: #1a1b1e;
+}
+
+/* =========================================================
+   3. TAILWIND CSS v4 THEME TOKENS
+   Gunakan: bg-dasar, text-tinta, bg-aksen, dan seterusnya.
+   ========================================================= */
+
+@theme inline {
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+
+  --color-dasar: var(--dasar);
+  --color-terang: var(--terang);
+  --color-tinta: var(--tinta);
+
+  --color-silver: var(--silver);
+  --color-redup: var(--redup);
+  --color-abu: var(--abu);
+
+  --color-permukaan: var(--permukaan);
+  --color-permukaan-alternatif: var(--permukaan-alternatif);
+  --color-garis: var(--garis);
+  --color-garis-gelap: var(--garis-gelap);
+
+  --color-fokus: var(--fokus);
+
+  --color-aksen: var(--aksen);
+  --color-aksen-gelap: var(--aksen-gelap);
+  --color-di-atas-aksen: var(--di-atas-aksen);
+  --color-aksen-hangat: var(--aksen-hangat);
+
+  --color-navigasi: var(--navigasi);
+  --color-navigasi-teks: var(--navigasi-teks);
+
+  --color-sukses: var(--sukses);
+  --color-peringatan: var(--peringatan);
+  --color-bahaya: var(--bahaya);
+  --color-info: var(--info);
+}
+
+/* =========================================================
+   4. BASE STYLES
+   ========================================================= */
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--terang);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--terang);
+  color: var(--tinta);
+  font-family: Arial, Helvetica, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  color: var(--di-atas-aksen);
+  background-color: var(--aksen);
+}
+
+section {
+  scroll-margin-top: 5rem;
+}
+
+/* Keyboard accessibility */
+:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 3px;
+}
+
+/* Consistent links */
+a {
+  color: inherit;
+  text-decoration-color: var(--aksen);
+  text-underline-offset: 4px;
+}
+
+/* Consistent form controls */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Form field defaults */
+input,
+select,
+textarea {
+  color: var(--tinta);
+  background-color: var(--permukaan);
+  border-color: var(--garis);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--redup);
+  opacity: 0.8;
+}
+
+/* =========================================================
+   5. REUSABLE BRAND UTILITIES
+   ========================================================= */
+
+.bg-brand {
+  background-color: var(--dasar);
+  color: var(--terang);
+}
+
+.surface-brand {
+  background-color: var(--permukaan);
+  color: var(--tinta);
+  border: 1px solid var(--garis);
+}
+
+.text-muted {
+  color: var(--redup);
+}
+
+.border-brand {
+  border-color: var(--garis);
+}
+
+.button-brand {
+  color: var(--di-atas-aksen);
+  background-color: var(--aksen);
+  border: 1px solid transparent;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.button-brand:hover {
+  background-color: var(--aksen-gelap);
+}
+
+.button-brand:active {
+  transform: translateY(1px);
+}
+
+.button-outline-brand {
+  color: var(--tinta);
+  background-color: transparent;
+  border: 1px solid var(--garis-gelap);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.button-outline-brand:hover {
+  background-color: var(--permukaan-alternatif);
+  border-color: var(--aksen);
+}
+
+/* =========================================================
+   6. BARBER POLE
+   ========================================================= */
+
+.pole {
+  height: 12px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--pole-terang) 0 14px,
+    var(--pole-gelap) 14px 28px
+  );
+}
+
+/* =========================================================
+   7. REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
