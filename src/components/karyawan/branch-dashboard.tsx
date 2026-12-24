@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin, Scissors } from "lucide-react";
@@ -45,6 +46,13 @@ export default async function KaryawanBranchDashboard({ slug }: KaryawanBranchDa
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-col justify-between gap-5 border-b border-white/10 pb-7 sm:flex-row sm:items-center">
           <div>
+            <Image
+              src="/logo/logo-horizontal-white.svg"
+              alt="Masterpiece Barber Studio"
+              width={180}
+              height={57}
+              className="mb-5 h-auto w-44"
+            />
             <Link
               href="/karyawan"
               className="mb-5 inline-flex items-center gap-2 text-sm text-[#B8BDC4] transition hover:text-[#C9A23F]"

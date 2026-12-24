@@ -143,10 +143,10 @@ export default function LoginPage() {
           </Link>
 
           <Image
-            src="/logo/logo-transparan.png"
+            src="/logo/logo-mono-white.svg"
             alt="Masterpiece Barber Studio"
-            width={544}
-            height={496}
+            width={600}
+            height={526}
             priority
             className="relative mt-4 h-auto w-32 sm:w-36 lg:mt-0 lg:w-56"
           />

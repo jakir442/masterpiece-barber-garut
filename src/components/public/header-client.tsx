@@ -77,14 +77,14 @@ export default function HeaderClient({ namaBisnis }: HeaderClientProps) {
             aria-label={`${namaBisnis} - Beranda`}
             className="inline-flex min-w-0 items-center gap-3"
           >
-            <span className="relative size-11 shrink-0 overflow-hidden rounded-full border border-[#c9a23f]/60 bg-[#10241e]">
+            <span className="relative size-11 shrink-0 rounded-full bg-[#10241e]">
               <Image
-                src="/logo/icon.png"
+                src="/logo/logo-icon-white.svg"
                 alt=""
                 fill
                 priority
                 sizes="44px"
-                className="object-contain p-0.5"
+                className="object-contain"
               />
             </span>
 
