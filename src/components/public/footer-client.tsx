@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Scissors, MoveUpRight, MapPin, Clock3, Mail, Phone } from "lucide-react";
 import { FaInstagram, FaTiktok, FaFacebookF, FaYoutube } from "react-icons/fa";
@@ -297,9 +298,13 @@ export default function FooterClient({ settings }: FooterProps) {
         aria-hidden="true"
         className="select-none overflow-hidden border-t border-terang/5 px-3 pt-2"
       >
-        <p className="text-center font-display text-[clamp(2.5rem,10.5vw,9rem)] font-bold leading-none tracking-[-0.07em] text-terang/[0.035]">
-          MASTERPIECE
-        </p>
+        <Image
+          src="/logo/logo-wordmark.svg"
+          alt=""
+          width={560}
+          height={160}
+          className="mx-auto h-auto w-full max-w-4xl opacity-[0.07] brightness-0 invert"
+        />
       </div>
     </footer>
   );

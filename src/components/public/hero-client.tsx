@@ -154,10 +154,10 @@ export function HeroClient({ namaBisnis, deskripsi, bookingAktif }: HeroClientPr
 
           <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center bg-gradient-to-b from-[#000000]/90 via-[#000000]/60 to-transparent pb-16 pt-6">
             <Image
-              src="/logo/logo-transparan.png"
+              src="/logo/logo-mono-white.svg"
               alt={namaBisnis}
-              width={544}
-              height={496}
+              width={600}
+              height={526}
               priority
               className="h-auto w-32 sm:w-36"
             />

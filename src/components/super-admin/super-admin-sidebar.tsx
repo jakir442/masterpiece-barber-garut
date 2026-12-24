@@ -63,7 +63,7 @@ export default function SuperAdminSidebar({ name }: { name: string }) {
     <MotionConfig reducedMotion="user">
       {/* Laptop */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[272px] flex-col overflow-y-auto border-r border-[var(--sa-aksen)]/20 bg-[var(--sa-samping)] p-4 lg:flex">
-        <Image src="/logo/logo-transparan.png" alt="Masterpiece Barber Studio" width={544} height={496} priority className="mx-auto mb-6 mt-2 h-auto w-32 shrink-0" />
+        <Image src="/logo/logo-mono-white.svg" alt="Masterpiece Barber Studio" width={600} height={526} priority className="mx-auto mb-6 mt-2 h-auto w-32 shrink-0" />
         <div className="flex-1">{daftar("aktif-samping")}</div>
         {akun}
       </aside>
