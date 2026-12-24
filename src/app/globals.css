@@ -153,144 +153,166 @@
 
 /* =========================================================
    4. BASE STYLES
+   Di dalam @layer base agar class Tailwind bisa menimpanya.
    ========================================================= */
 
-html {
-  scroll-behavior: smooth;
-  background-color: var(--terang);
-  -webkit-text-size-adjust: 100%;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--terang);
+    -webkit-text-size-adjust: 100%;
+  }
 
-body {
-  margin: 0;
-  background-color: var(--terang);
-  color: var(--tinta);
-  font-family: Arial, Helvetica, sans-serif;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    margin: 0;
+    background-color: var(--terang);
+    color: var(--tinta);
+    font-family: Arial, Helvetica, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-::selection {
-  color: var(--di-atas-aksen);
-  background-color: var(--aksen);
-}
+  ::selection {
+    color: var(--di-atas-aksen);
+    background-color: var(--aksen);
+  }
 
-section {
-  scroll-margin-top: 5rem;
-}
+  section {
+    scroll-margin-top: 5rem;
+  }
 
-/* Keyboard accessibility */
-:focus-visible {
-  outline: 3px solid var(--fokus);
-  outline-offset: 3px;
-}
+  /* Keyboard accessibility */
+  :focus-visible {
+    outline: 3px solid var(--fokus);
+    outline-offset: 3px;
+  }
 
-/* Consistent links */
-a {
-  color: inherit;
-  text-decoration-color: var(--aksen);
-  text-underline-offset: 4px;
-}
+  /* Kolom isian memakai warna garis, bukan garis luar tambahan */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--fokus);
+  }
 
-/* Consistent form controls */
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
+  /* Consistent links */
+  a {
+    color: inherit;
+    text-decoration-color: var(--aksen);
+    text-underline-offset: 4px;
+  }
 
-button {
-  cursor: pointer;
-}
+  /* Consistent form controls */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
+  /* Kursor tangan untuk semua yang bisa diklik */
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
 
-/* Form field defaults */
-input,
-select,
-textarea {
-  color: var(--tinta);
-  background-color: var(--permukaan);
-  border-color: var(--garis);
-}
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--redup);
-  opacity: 0.8;
+  /* Form field defaults */
+  input,
+  select,
+  textarea {
+    color: var(--tinta);
+    background-color: var(--permukaan);
+    border-color: var(--garis);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--redup);
+    opacity: 0.8;
+  }
 }
 
 /* =========================================================
    5. REUSABLE BRAND UTILITIES
    ========================================================= */
 
-.bg-brand {
-  background-color: var(--dasar);
-  color: var(--terang);
-}
+@layer components {
+  .bg-brand {
+    background-color: var(--dasar);
+    color: var(--terang);
+  }
 
-.surface-brand {
-  background-color: var(--permukaan);
-  color: var(--tinta);
-  border: 1px solid var(--garis);
-}
+  .surface-brand {
+    background-color: var(--permukaan);
+    color: var(--tinta);
+    border: 1px solid var(--garis);
+  }
 
-.text-muted {
-  color: var(--redup);
-}
+  .text-muted {
+    color: var(--redup);
+  }
 
-.border-brand {
-  border-color: var(--garis);
-}
+  .border-brand {
+    border-color: var(--garis);
+  }
 
-.button-brand {
-  color: var(--di-atas-aksen);
-  background-color: var(--aksen);
-  border: 1px solid transparent;
-  transition:
-    background-color 180ms ease,
-    transform 180ms ease;
-}
+  .button-brand {
+    color: var(--di-atas-aksen);
+    background-color: var(--aksen);
+    border: 1px solid transparent;
+    transition:
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
 
-.button-brand:hover {
-  background-color: var(--aksen-gelap);
-}
+  .button-brand:hover {
+    background-color: var(--aksen-gelap);
+  }
 
-.button-brand:active {
-  transform: translateY(1px);
-}
+  .button-brand:active {
+    transform: translateY(1px);
+  }
 
-.button-outline-brand {
-  color: var(--tinta);
-  background-color: transparent;
-  border: 1px solid var(--garis-gelap);
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease;
-}
+  .button-outline-brand {
+    color: var(--tinta);
+    background-color: transparent;
+    border: 1px solid var(--garis-gelap);
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
 
-.button-outline-brand:hover {
-  background-color: var(--permukaan-alternatif);
-  border-color: var(--aksen);
-}
+  .button-outline-brand:hover {
+    background-color: var(--permukaan-alternatif);
+    border-color: var(--aksen);
+  }
 
-/* =========================================================
-   6. BARBER POLE
-   ========================================================= */
+  /* =======================================================
+     6. BARBER POLE
+     ======================================================= */
 
-.pole {
-  height: 12px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--pole-terang) 0 14px,
-    var(--pole-gelap) 14px 28px
-  );
+  .pole {
+    height: 12px;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--pole-terang) 0 14px,
+      var(--pole-gelap) 14px 28px
+    );
+  }
 }
 
 /* =========================================================
@@ -310,4 +332,37 @@ textarea::placeholder {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ========================================
+   GLOBAL SCROLLBAR — SILVER / GRAPHITE
+   ======================================== */
+
+html {
+  scrollbar-color: #92979e #292b2f;
+  scrollbar-width: thin;
+}
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #292b2f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #92979e;
+  border: 2px solid #292b2f;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c0a15a;
+}
+
+::-webkit-scrollbar-corner {
+  background: #292b2f;
 }
