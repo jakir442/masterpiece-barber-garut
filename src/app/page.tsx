@@ -6,14 +6,16 @@ import Branch from "@/models/branch";
 import Service from "@/models/service";
 import Barber from "@/models/barber";
 
-import { Header } from "@/components/public/header";
+import Header from "@/components/public/header";
 import { Hero } from "@/components/public/hero";
 import { ServicesSection } from "@/components/public/services-section";
 import { BarbersSection } from "@/components/public/barbers-section";
 import { BranchesSection } from "@/components/public/branches-section";
-import { Footer } from "@/components/public/footer";
+import Footer from "@/components/public/footer";
 
 import type { BranchPublic, ServicePublic, BarberPublic } from "@/components/public/types";
+
+const SITE_URL = "https://masterpiece-barber-garut.vercel.app";
 
 export default function Home() {
   return (
@@ -39,16 +41,13 @@ function HomeLoading() {
 }
 
 async function HomeContent() {
-  // Render halaman ini pada waktu request, bukan prerender statis.
+  // Mengambil data terbaru pada saat request.
   await connection();
-
   await connectDB();
 
   const [branchData, serviceData, barberData] = await Promise.all([
     Branch.find({ aktif: true }).sort({ urutan: 1, nama: 1 }).lean(),
-
     Service.find({ aktif: true }).sort({ urutan: 1, nama: 1 }).lean(),
-
     Barber.find({ aktif: true }).sort({ urutan: 1, nama: 1 }).lean(),
   ]);
 
@@ -81,8 +80,58 @@ async function HomeContent() {
     deskripsi: item.deskripsi ?? "",
   }));
 
+  // Structured data SEO untuk setiap cabang aktif.
+  // Pastikan alamat dan nomor WhatsApp di database benar.
+  const localBusinessSchema = {
+    "@context": "https://schema.org",
+    "@graph": branches.map((branch) => {
+      const digits = branch.whatsapp.replace(/\D/g, "");
+      const normalizedPhone = digits
+        ? digits.startsWith("0")
+          ? `+62${digits.slice(1)}`
+          : digits.startsWith("62")
+            ? `+${digits}`
+            : `+${digits}`
+        : undefined;
+
+      const image = branch.foto
+        ? branch.foto.startsWith("http://") || branch.foto.startsWith("https://")
+          ? branch.foto
+          : `${SITE_URL}${branch.foto.startsWith("/") ? "" : "/"}${branch.foto}`
+        : undefined;
+
+      return {
+        "@type": "BarberShop",
+        "@id": `${SITE_URL}/#cabang-${branch.slug}`,
+        name: `Masterpiece Barber Studio - ${branch.nama}`,
+        url: `${SITE_URL}/#cabang`,
+        ...(normalizedPhone ? { telephone: normalizedPhone } : {}),
+        ...(image ? { image } : {}),
+        ...(branch.alamat
+          ? {
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: branch.alamat,
+                addressLocality: "Garut",
+                addressRegion: "Jawa Barat",
+                addressCountry: "ID",
+              },
+            }
+          : {}),
+        ...(branch.jamOperasional ? { openingHours: branch.jamOperasional } : {}),
+      };
+    }),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(localBusinessSchema).replace(/</g, "\\u003c"),
+        }}
+      />
+
       <Header />
 
       <main id="atas">

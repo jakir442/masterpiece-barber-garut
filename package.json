@@ -6,11 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "create:super-admin": "tsx scripts/create-super-admin.ts",
+    "seed:branches": "tsx scripts/seed-branches.ts"
   },
   "dependencies": {
     "@fontsource/oswald": "^5.3.1",
     "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
     "jose": "^6.3.1",
     "lucide-react": "^1.94.0",
     "mongoose": "^9.13.6",
@@ -29,6 +32,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }
