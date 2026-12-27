@@ -1,39 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 
 import { connectDB } from "@/lib/db";
 import { requireSuperAdmin } from "@/lib/authorization";
-import User from "@/models/user";
 import Branch from "@/models/branch";
+import User from "@/models/user";
 
 export const instant = false;
 
-type Context = {
+type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-function errorResponse(message: string, status: number) {
+type UserRole = "admin" | "karyawan";
+
+function errorResponse(message: string, status = 400) {
   return NextResponse.json({ message }, { status });
 }
 
-function handleAuthError(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
-
-  if (message.includes("UNAUTHORIZED")) {
-    return errorResponse("Silakan login terlebih dahulu.", 401);
-  }
-
-  if (message.includes("FORBIDDEN")) {
-    return errorResponse("Anda tidak memiliki akses.", 403);
-  }
-
-  return null;
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Terjadi kesalahan pada server.";
 }
 
-export async function PATCH(request: NextRequest, context: Context) {
+export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
-    await requireSuperAdmin();
+    const auth = await requireSuperAdmin();
+
+    if (auth instanceof NextResponse) {
+      return auth;
+    }
+
     await connectDB();
 
     const { id } = await context.params;
@@ -42,18 +39,40 @@ export async function PATCH(request: NextRequest, context: Context) {
       return errorResponse("ID akun tidak valid.", 400);
     }
 
-    const body: unknown = await request.json();
+    const input = await request.json();
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return errorResponse("Format data tidak valid.", 400);
+    const account = await User.findById(id);
+
+    if (!account) {
+      return errorResponse("Akun tidak ditemukan.", 404);
     }
 
-    const input = body as Record<string, unknown>;
+    if (account.role === "super_admin") {
+      return errorResponse("Akun Super Admin tidak dapat diubah dari halaman ini.", 403);
+    }
 
-    const account = await User.findById(id).select("+password");
+    /*
+     * Perubahan status harus menggunakan field `active`,
+     * sesuai dengan schema User dan payload frontend.
+     */
+    if (typeof input.active === "boolean") {
+      account.active = input.active;
 
-    if (!account || account.role === "super_admin") {
-      return errorResponse("Akun tidak ditemukan.", 404);
+      await account.save();
+
+      return NextResponse.json({
+        message: input.active ? "Akun berhasil diaktifkan." : "Akun berhasil dinonaktifkan.",
+        data: {
+          _id: account._id.toString(),
+          name: account.name,
+          email: account.email,
+          role: account.role,
+          active: account.active,
+          employeeId: account.employeeId,
+          employmentStartYear: account.employmentStartYear,
+          branchId: account.branchId?.toString() ?? null,
+        },
+      });
     }
 
     const updates: Record<string, unknown> = {};
@@ -64,7 +83,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         input.name.trim().length < 2 ||
         input.name.trim().length > 100
       ) {
-        return errorResponse("Nama harus terdiri dari 2–100 karakter.", 400);
+        return errorResponse("Nama lengkap harus terdiri dari 2–100 karakter.");
       }
 
       updates.name = input.name.trim();
@@ -75,93 +94,105 @@ export async function PATCH(request: NextRequest, context: Context) {
         typeof input.email !== "string" ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())
       ) {
-        return errorResponse("Format email tidak valid.", 400);
+        return errorResponse("Format email tidak valid.");
       }
 
-      updates.email = input.email.trim().toLowerCase();
+      const email = input.email.trim().toLowerCase();
+
+      const existingUser = await User.findOne({
+        email,
+        _id: { $ne: account._id },
+      }).select("_id");
+
+      if (existingUser) {
+        return errorResponse("Email sudah digunakan akun lain.", 409);
+      }
+
+      updates.email = email;
     }
 
     if ("role" in input) {
       if (input.role !== "admin" && input.role !== "karyawan") {
-        return errorResponse("Role akun tidak valid.", 400);
+        return errorResponse("Role akun tidak valid.");
       }
 
-      updates.role = input.role;
+      updates.role = input.role as UserRole;
     }
 
     if ("branchId" in input) {
       if (typeof input.branchId !== "string" || !mongoose.isValidObjectId(input.branchId)) {
-        return errorResponse("Cabang tidak valid.", 400);
+        return errorResponse("Cabang yang dipilih tidak valid.");
       }
 
-      const branch = await Branch.findById(input.branchId).select("_id aktif");
+      const branch = await Branch.findById(input.branchId).lean();
 
-      if (!branch || branch.aktif === false) {
-        return errorResponse("Cabang tidak ditemukan atau tidak aktif.", 400);
+      if (!branch) {
+        return errorResponse("Cabang tidak ditemukan.", 404);
+      }
+
+      if (!branch.aktif) {
+        return errorResponse("Cabang yang dipilih sedang nonaktif.", 400);
       }
 
       updates.branchId = branch._id;
     }
 
-    if ("aktif" in input) {
-      if (typeof input.aktif !== "boolean") {
-        return errorResponse("Status akun tidak valid.", 400);
-      }
-
-      updates.aktif = input.aktif;
+    /*
+     * Password tidak diubah melalui formulir edit akun.
+     * Jika nanti dibutuhkan, buat alur pengaturan password terpisah.
+     */
+    if ("password" in input) {
+      return errorResponse("Password tidak dapat diubah melalui formulir ini.", 400);
     }
 
-    if ("password" in input && input.password !== "") {
-      if (
-        typeof input.password !== "string" ||
-        input.password.length < 8 ||
-        Buffer.byteLength(input.password, "utf8") > 72
-      ) {
-        return errorResponse("Password minimal 8 karakter dan maksimal 72 byte.", 400);
-      }
-
-      updates.password = await bcrypt.hash(input.password, 12);
+    if (Object.keys(updates).length === 0) {
+      return errorResponse("Tidak ada perubahan yang dikirim.");
     }
 
-    const nextRole = updates.role ?? account.role;
+    /*
+     * Validasi relasi role dan cabang sebelum menyimpan.
+     */
+    const nextRole = (updates.role ?? account.role) as UserRole;
     const nextBranchId = updates.branchId ?? account.branchId;
 
     if ((nextRole === "admin" || nextRole === "karyawan") && !nextBranchId) {
-      return errorResponse("Akun wajib memiliki cabang.", 400);
+      return errorResponse("Admin dan karyawan wajib memiliki cabang.");
     }
 
     account.set(updates);
+
     await account.save();
 
-    const result = await User.findById(account._id)
+    const savedAccount = await User.findById(account._id)
       .select("-password")
       .populate("branchId", "nama slug")
       .lean();
 
     return NextResponse.json({
-      message: "Akun berhasil diperbarui.",
-      data: result,
+      message: "Informasi akun berhasil diperbarui.",
+      data: savedAccount,
     });
   } catch (error) {
-    const authError = handleAuthError(error);
-    if (authError) return authError;
-
-    if (error instanceof mongoose.Error.ValidationError) {
-      return errorResponse("Data akun tidak memenuhi validasi.", 400);
-    }
-
-    if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
-      return errorResponse("Email sudah digunakan.", 409);
-    }
-
     console.error("[PATCH /api/super-admin/users/:id]", error);
+
+    const message = getErrorMessage(error);
+
+    if (message.toLowerCase().includes("duplicate key")) {
+      return errorResponse("Email sudah digunakan akun lain.", 409);
+    }
+
     return errorResponse("Gagal memperbarui akun.", 500);
   }
 }
 
-export async function DELETE(_request: NextRequest, context: Context) {
+export async function DELETE(_request: NextRequest, context: RouteContext) {
   try {
-    const currentUser = await requireSuperAdmin();
+    const auth = await requireSuperAdmin();
+
+    if (auth instanceof NextResponse) {
+      return auth;
+    }
+
     await connectDB();
 
     const { id } = await context.params;
@@ -170,30 +201,34 @@ export async function DELETE(_request: NextRequest, context: Context) {
       return errorResponse("ID akun tidak valid.", 400);
     }
 
-    const account = await User.findById(id).select("_id role");
+    const account = await User.findById(id).select("_id name email role");
 
-    if (!account || account.role === "super_admin") {
+    if (!account) {
       return errorResponse("Akun tidak ditemukan.", 404);
     }
 
-    const currentId = String(
-      (currentUser as { id?: string; _id?: unknown }).id ??
-        (currentUser as { _id?: unknown })._id ??
-        "",
-    );
-
-    if (currentId && currentId === String(account._id)) {
-      return errorResponse("Anda tidak dapat menghapus akun sendiri.", 400);
+    if (account.role === "super_admin") {
+      return errorResponse("Akun Super Admin tidak dapat dihapus dari halaman ini.", 403);
     }
 
-    await User.deleteOne({ _id: account._id });
+    /*
+     * Gunakan deleteOne agar hasil penghapusan bisa diverifikasi.
+     */
+    const result = await User.deleteOne({ _id: account._id });
 
-    return NextResponse.json({ message: "Akun berhasil dihapus." });
+    if (result.deletedCount !== 1) {
+      return errorResponse("Akun gagal dihapus.", 500);
+    }
+
+    return NextResponse.json({
+      message: `Akun ${account.name} berhasil dihapus.`,
+      data: {
+        _id: account._id.toString(),
+      },
+    });
   } catch (error) {
-    const authError = handleAuthError(error);
-    if (authError) return authError;
-
     console.error("[DELETE /api/super-admin/users/:id]", error);
+
     return errorResponse("Gagal menghapus akun.", 500);
   }
 }

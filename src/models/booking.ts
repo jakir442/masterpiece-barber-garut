@@ -7,6 +7,8 @@ export interface IBooking {
   namaPelanggan: string;
   whatsappPelanggan: string;
   branchId: mongoose.Types.ObjectId;
+  barberId?: mongoose.Types.ObjectId | null;
+  employeeId?: string;
   namaBarber: string;
   layanan: string;
   harga: number;
@@ -43,6 +45,18 @@ const BookingSchema = new Schema<IBooking>(
       required: true,
       index: true,
     },
+    barberId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    employeeId: {
+      type: String,
+      trim: true,
+      match: [/^\d{6}$/, "ID karyawan harus terdiri dari 6 digit."],
+      default: undefined,
+    },
     namaBarber: {
       type: String,
       default: "",
@@ -59,6 +73,10 @@ const BookingSchema = new Schema<IBooking>(
       type: Number,
       required: true,
       min: 0,
+      validate: {
+        validator: (value: number) => Number.isInteger(value),
+        message: "Harga harus berupa bilangan bulat.",
+      },
     },
     tanggal: {
       type: Date,

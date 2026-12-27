@@ -1,0 +1,194 @@
+
+/* =========================================================
+   MASTERPIECE BARBER — ADMIN THEME
+   Warm Ivory: Cisurupan
+   Graphite Gold: Tarogong Kidul
+   ========================================================= */
+
+.ad {
+  --ad-dasar: #f0ede6;
+  --ad-samping: #e8e3d9;
+  --ad-permukaan: #faf8f3;
+  --ad-permukaan-hover: #e9e3d7;
+
+  --ad-teks: #292a2c;
+  --ad-halus: #55565a;
+  --ad-redup: #77777a;
+
+  --ad-aksen: #b68c2e;
+  --ad-di-aksen: #211e17;
+
+  --ad-batas: #d9d2c5;
+
+  --ad-scroll-track: #e8e3d9;
+  --ad-scroll-thumb: #b8aa8d;
+  --ad-scroll-hover: #948363;
+
+  min-height: 100dvh;
+  background-color: var(--ad-dasar);
+  color: var(--ad-teks);
+  color-scheme: light;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+/* =========================================================
+   GRAPHITE GOLD — TAROGONG KIDUL
+   ========================================================= */
+
+.ad[data-tema="graphite"] {
+  --ad-dasar: #18191b;
+  --ad-samping: #202124;
+  --ad-permukaan: #252629;
+  --ad-permukaan-hover: #303135;
+
+  --ad-teks: #f3f4f6;
+  --ad-halus: #c0c2c6;
+  --ad-redup: #858990;
+
+  --ad-aksen: #c9a23f;
+  --ad-di-aksen: #18191b;
+
+  --ad-batas: #393a3d;
+
+  --ad-scroll-track: #202124;
+  --ad-scroll-thumb: #55565a;
+  --ad-scroll-hover: #c9a23f;
+
+  color-scheme: dark;
+}
+
+/* =========================================================
+   BASE ELEMENTS
+   ========================================================= */
+
+.ad *,
+.ad *::before,
+.ad *::after {
+  box-sizing: border-box;
+}
+
+.ad a,
+.ad button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ad button {
+  cursor: pointer;
+}
+
+.ad :focus-visible {
+  outline: 2px solid var(--ad-aksen);
+  outline-offset: 3px;
+}
+
+.ad ::selection {
+  color: var(--ad-di-aksen);
+  background-color: var(--ad-aksen);
+}
+
+/* =========================================================
+   SCROLLBAR — INTERNAL ELEMENTS
+   ========================================================= */
+
+.ad,
+.ad * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ad-scroll-thumb) var(--ad-scroll-track);
+}
+
+.ad::-webkit-scrollbar,
+.ad *::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.ad::-webkit-scrollbar-track,
+.ad *::-webkit-scrollbar-track {
+  background-color: var(--ad-scroll-track);
+}
+
+.ad::-webkit-scrollbar-thumb,
+.ad *::-webkit-scrollbar-thumb {
+  border: 2px solid var(--ad-scroll-track);
+  border-radius: 999px;
+  background-color: var(--ad-scroll-thumb);
+}
+
+.ad::-webkit-scrollbar-thumb:hover,
+.ad *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ad-scroll-hover);
+}
+
+/* =========================================================
+   SCROLLBAR — PAGE / VIEWPORT
+   Scrollbar utama browser berada pada elemen html,
+   bukan pada div .ad.
+   ========================================================= */
+
+html:has(.ad[data-tema="ivory"]),
+html:has(.ad[data-tema="ivory"]) body {
+  scrollbar-color: #b8aa8d #f0ede6;
+}
+
+html:has(.ad[data-tema="graphite"]),
+html:has(.ad[data-tema="graphite"]) body {
+  scrollbar-color: #55565a #18191b;
+}
+
+html:has(.ad[data-tema="ivory"])::-webkit-scrollbar,
+html:has(.ad[data-tema="ivory"]) body::-webkit-scrollbar,
+html:has(.ad[data-tema="graphite"])::-webkit-scrollbar,
+html:has(.ad[data-tema="graphite"]) body::-webkit-scrollbar {
+  width: 10px;
+}
+
+html:has(.ad[data-tema="ivory"])::-webkit-scrollbar-track,
+html:has(.ad[data-tema="ivory"]) body::-webkit-scrollbar-track {
+  background-color: #f0ede6;
+}
+
+html:has(.ad[data-tema="ivory"])::-webkit-scrollbar-thumb,
+html:has(.ad[data-tema="ivory"]) body::-webkit-scrollbar-thumb {
+  border: 2px solid #f0ede6;
+  border-radius: 999px;
+  background-color: #b8aa8d;
+}
+
+html:has(.ad[data-tema="graphite"])::-webkit-scrollbar-track,
+html:has(.ad[data-tema="graphite"]) body::-webkit-scrollbar-track {
+  background-color: #18191b;
+}
+
+html:has(.ad[data-tema="graphite"])::-webkit-scrollbar-thumb,
+html:has(.ad[data-tema="graphite"]) body::-webkit-scrollbar-thumb {
+  border: 2px solid #18191b;
+  border-radius: 999px;
+  background-color: #55565a;
+}
+
+html:has(.ad[data-tema="ivory"])::-webkit-scrollbar-thumb:hover,
+html:has(.ad[data-tema="ivory"]) body::-webkit-scrollbar-thumb:hover {
+  background-color: #948363;
+}
+
+html:has(.ad[data-tema="graphite"])::-webkit-scrollbar-thumb:hover,
+html:has(.ad[data-tema="graphite"]) body::-webkit-scrollbar-thumb:hover {
+  background-color: #c9a23f;
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .ad *,
+  .ad *::before,
+  .ad *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
