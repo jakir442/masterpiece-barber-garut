@@ -1,128 +1,329 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, MapPin, Scissors, Store } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  MapPin,
+  Scissors,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 
 import { requireUser } from "@/lib/authorization";
 import { connectDB } from "@/lib/db";
 import Branch from "@/models/branch";
-import LogoutButton from "@/components/auth/logout-button";
 
 export const instant = false;
+
+const shortcuts = [
+  {
+    title: "Booking",
+    description: "Lihat dan kelola jadwal pelanggan.",
+    href: "/admin/booking",
+    icon: CalendarDays,
+  },
+  {
+    title: "Karyawan",
+    description: "Kelola akun dan tim cabang.",
+    href: "/admin/karyawan",
+    icon: Users,
+  },
+  {
+    title: "Layanan",
+    description: "Lihat layanan dan harga.",
+    href: "/admin/layanan",
+    icon: Scissors,
+  },
+  {
+    title: "Laporan",
+    description: "Pantau pendapatan dan performa cabang.",
+    href: "/admin/laporan",
+    icon: TrendingUp,
+  },
+];
 
 export default async function AdminPage() {
   const user = await requireUser();
 
-  await connectDB();
+  if (user.role !== "admin") {
+    redirect(user.role === "super_admin" ? "/super-admin" : "/karyawan");
+  }
 
-  const branches = await Branch.find({ aktif: true })
-    .select("_id nama slug alamat deskripsi urutan")
-    .sort({ urutan: 1, nama: 1 })
-    .lean();
-
-  // Admin hanya boleh masuk ke cabang yang ditugaskan.
-  if (user.role === "admin") {
-    if (!user.branchId) {
-      redirect("/login");
-    }
-
-    const assignedBranch = branches.find((branch) => branch._id.toString() === user.branchId);
-
-    if (!assignedBranch) {
-      redirect("/login");
-    }
-
-    if (assignedBranch.slug === "cabang-1") {
-      redirect("/admin/cabang-1");
-    }
-
-    if (assignedBranch.slug === "cabang-2") {
-      redirect("/admin/cabang-2");
-    }
-
-    // Untuk cabang lain yang belum memiliki halaman.
+  if (!user.branchId) {
     redirect("/login");
   }
 
-  const branchRoutes: Record<string, string> = {
-    "cabang-1": "/admin/cabang-1",
-    "cabang-2": "/admin/cabang-2",
-  };
+  await connectDB();
 
-  const availableBranches = branches.filter((branch) => branchRoutes[branch.slug]);
+  // Cabang ditentukan berdasarkan akun yang sedang login.
+  const branch = await Branch.findOne({
+    _id: user.branchId,
+    aktif: true,
+  })
+    .select("_id nama slug alamat jamOperasional whatsapp deskripsi")
+    .lean();
+
+  if (!branch) {
+    redirect("/login");
+  }
+
+  const branchInitials = branch.nama
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word.charAt(0))
+    .join("")
+    .toUpperCase();
+
+  const currentDate = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+
+  const stats = [
+    {
+      title: "Booking",
+      description: "Jadwal pelanggan",
+      value: "—",
+      note: "Data booking belum terhubung",
+      icon: CalendarDays,
+    },
+    {
+      title: "Pendapatan",
+      description: "Transaksi cabang",
+      value: "—",
+      note: "Data transaksi belum terhubung",
+      icon: TrendingUp,
+    },
+    {
+      title: "Karyawan",
+      description: "Tim operasional",
+      value: "—",
+      note: "Data karyawan belum terhubung",
+      icon: Users,
+    },
+    {
+      title: "Performa",
+      description: "Aktivitas operasional",
+      value: "—",
+      note: "Data laporan belum terhubung",
+      icon: Activity,
+    },
+  ];
 
   return (
-    <main className="min-h-screen bg-[#18191B] px-5 py-8 text-[#F3F4F6] sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col justify-between gap-5 border-b border-white/10 pb-7 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-[#C9A23F]">
-              <Scissors size={15} />
-              Masterpiece Barber
-            </div>
-
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Dashboard Admin</h1>
-
-            <p className="mt-2 text-sm text-[#B8BDC4]">Selamat datang, {user.name}.</p>
+    <div className="space-y-8">
+      {/* Header dashboard */}
+      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="min-w-0">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--ad-aksen)]/25 bg-[var(--ad-aksen)]/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--ad-aksen)]">
+            <Activity size={14} />
+            Dashboard operasional
           </div>
 
-          <LogoutButton />
-        </header>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Selamat datang, {user.name.split(/\s+/)[0]}.
+          </h1>
 
-        <section className="py-10">
-          <p className="text-sm font-medium text-[#C9A23F]">MANAJEMEN CABANG</p>
-
-          <h2 className="mt-2 text-2xl font-semibold">Pilih cabang operasional</h2>
-
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[#B8BDC4]">
-            Pilih cabang untuk mengelola aktivitas operasional dan data barber shop.
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--ad-halus)]">
+            Pantau aktivitas dan kelola operasional{" "}
+            <span className="font-semibold text-[var(--ad-teks)]">{branch.nama}</span> melalui satu
+            dashboard.
           </p>
+        </div>
 
-          {availableBranches.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-              <p className="font-medium">Belum ada cabang yang tersedia.</p>
-              <p className="mt-2 text-sm text-[#B8BDC4]">
-                Pastikan data cabang dengan slug cabang-1 dan cabang-2 sudah tersedia dan berstatus
-                aktif.
+        <div className="flex shrink-0 items-center gap-3 rounded-xl border border-[var(--ad-batas)] bg-[var(--ad-permukaan)] px-4 py-3">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-[var(--ad-aksen)]/10 text-[var(--ad-aksen)]">
+            <CalendarDays size={19} />
+          </div>
+
+          <div>
+            <p className="text-[10px] text-[var(--ad-redup)]">Tanggal hari ini</p>
+            <p className="mt-1 text-xs font-semibold sm:text-sm">{currentDate}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Informasi cabang */}
+      <section className="relative overflow-hidden rounded-2xl border border-[var(--ad-batas)] bg-[var(--ad-permukaan)] p-5 sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-[var(--ad-aksen)]/[0.08] blur-3xl"
+        />
+
+        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-[var(--ad-aksen)]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ad-aksen)]">
+                Cabang operasional
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 size={12} />
+                Aktif
+              </span>
+            </div>
+
+            <h2 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">{branch.nama}</h2>
+
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--ad-halus)]">
+              {branch.deskripsi ||
+                "Kelola pelayanan pelanggan, jadwal booking, layanan, dan aktivitas tim di cabang ini."}
+            </p>
+          </div>
+
+          <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--ad-aksen)]/25 bg-[var(--ad-aksen)]/10 text-xl font-bold tracking-wider text-[var(--ad-aksen)] sm:size-20">
+            {branchInitials}
+          </div>
+        </div>
+
+        <div className="relative mt-6 grid gap-5 border-t border-[var(--ad-batas)] pt-5 sm:grid-cols-2">
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ad-aksen)]/10 text-[var(--ad-aksen)]">
+              <MapPin size={18} />
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-xs text-[var(--ad-redup)]">Alamat cabang</p>
+              <p className="mt-1.5 text-sm font-medium leading-6">
+                {branch.alamat || "Alamat belum diatur."}
               </p>
             </div>
-          ) : (
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
-              {availableBranches.map((branch) => (
-                <a
-                  key={branch._id.toString()}
-                  href={branchRoutes[branch.slug]}
-                  className="group rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-[#C9A23F]/50 hover:bg-white/[0.05] sm:p-8"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex size-12 items-center justify-center rounded-xl border border-[#C9A23F]/20 bg-[#C9A23F]/10 text-[#C9A23F]">
-                      <Store size={22} />
-                    </div>
+          </div>
 
-                    <ArrowUpRight
-                      size={20}
-                      className="text-[#B8BDC4] transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#C9A23F]"
-                    />
-                  </div>
-
-                  <h3 className="mt-6 text-xl font-semibold">{branch.nama}</h3>
-
-                  <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-[#B8BDC4]">
-                    <MapPin size={16} className="mt-1 shrink-0 text-[#C9A23F]" />
-                    {branch.alamat}
-                  </p>
-
-                  {branch.deskripsi && (
-                    <p className="mt-4 text-sm leading-6 text-[#B8BDC4]">{branch.deskripsi}</p>
-                  )}
-
-                  <div className="mt-7 border-t border-white/10 pt-4 text-sm font-semibold text-[#C9A23F]">
-                    Buka dashboard cabang
-                  </div>
-                </a>
-              ))}
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ad-aksen)]/10 text-[var(--ad-aksen)]">
+              <Clock3 size={18} />
             </div>
-          )}
-        </section>
-      </div>
-    </main>
+
+            <div className="min-w-0">
+              <p className="text-xs text-[var(--ad-redup)]">Jam operasional</p>
+              <p className="mt-1.5 text-sm font-medium leading-6">
+                {branch.jamOperasional || "Jam operasional belum diatur."}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {branch.whatsapp && (
+          <div className="relative mt-5 border-t border-[var(--ad-batas)] pt-4">
+            <p className="text-xs text-[var(--ad-redup)]">WhatsApp cabang</p>
+            <p className="mt-1.5 text-sm font-medium">{branch.whatsapp}</p>
+          </div>
+        )}
+      </section>
+
+      {/* Ringkasan operasional */}
+      <section>
+        <div className="mb-5">
+          <h2 className="text-lg font-bold sm:text-xl">Ringkasan operasional</h2>
+          <p className="mt-1 text-sm text-[var(--ad-halus)]">Gambaran aktivitas utama cabang.</p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
+
+            return (
+              <article
+                key={stat.title}
+                className="rounded-2xl border border-[var(--ad-batas)] bg-[var(--ad-permukaan)] p-5 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-[var(--ad-redup)]">{stat.title}</p>
+                    <p className="mt-1.5 text-sm font-semibold">{stat.description}</p>
+                  </div>
+
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ad-aksen)]/10 text-[var(--ad-aksen)]">
+                    <Icon size={19} />
+                  </div>
+                </div>
+
+                <p className="mt-6 text-3xl font-bold tracking-tight">{stat.value}</p>
+
+                <p className="mt-2 text-[11px] text-[var(--ad-redup)]">{stat.note}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Akses operasional */}
+      <section>
+        <div className="mb-5">
+          <h2 className="text-lg font-bold sm:text-xl">Akses operasional</h2>
+          <p className="mt-1 text-sm text-[var(--ad-halus)]">
+            Pilih menu untuk mengelola aktivitas cabang.
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {shortcuts.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex min-w-0 items-start gap-4 rounded-2xl border border-[var(--ad-batas)] bg-[var(--ad-permukaan)] p-5 transition-colors hover:border-[var(--ad-aksen)]/60 hover:bg-[var(--ad-permukaan-hover)]"
+              >
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ad-aksen)]/10 text-[var(--ad-aksen)]">
+                  <Icon size={21} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold">{item.title}</h3>
+                  <p className="mt-1.5 text-xs leading-5 text-[var(--ad-halus)]">
+                    {item.description}
+                  </p>
+                </div>
+
+                <ArrowUpRight
+                  size={17}
+                  className="shrink-0 text-[var(--ad-redup)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ad-aksen)]"
+                />
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Informasi keamanan */}
+      <section className="flex flex-col gap-4 rounded-2xl border border-[var(--ad-batas)] bg-[var(--ad-permukaan)] p-5 sm:flex-row sm:items-center sm:p-6">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--ad-aksen)]/10 text-[var(--ad-aksen)]">
+          <ShieldCheck size={23} />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-bold">Akses akun dan keamanan</h2>
+          <p className="mt-1.5 text-xs leading-6 text-[var(--ad-halus)]">
+            Dashboard menggunakan cabang yang terikat pada akun kamu. Pembatasan akses data tetap
+            harus divalidasi oleh server pada setiap API, bukan hanya melalui tampilan.
+          </p>
+        </div>
+
+        <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 sm:self-center">
+          <CheckCircle2 size={14} />
+          Akses terverifikasi
+        </div>
+      </section>
+
+      <footer className="flex flex-col justify-between gap-2 border-t border-[var(--ad-batas)] pt-5 text-xs text-[var(--ad-redup)] sm:flex-row sm:items-center">
+        <p>© {new Date().getFullYear()} Masterpiece Barber Studio.</p>
+
+        <p className="flex items-center gap-2">
+          <span className="size-1.5 rounded-full bg-[var(--ad-aksen)]" />
+          Panel administrasi cabang
+        </p>
+      </footer>
+    </div>
   );
 }

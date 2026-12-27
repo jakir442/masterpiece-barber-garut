@@ -1,3 +1,8 @@
+export type ServiceImagePublic = {
+  url: string;
+  publicId: string;
+};
+
 export type ServicePublic = {
   id: string;
   nama: string;
@@ -5,6 +10,11 @@ export type ServicePublic = {
   durasiMenit: number;
   harga: number;
   deskripsi: string;
+  images: ServiceImagePublic[];
+  image: string;
+  targetGender: "male" | "female" | "unisex";
+  cabang: string[];
+  urutan: number;
 };
 
 export type BarberPublic = {

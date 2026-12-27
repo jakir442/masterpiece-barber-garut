@@ -1,7 +1,7 @@
-import BranchDashboard from "@/components/admin/branch-dashboard";
+import { redirect } from "next/navigation";
 
 export const instant = false;
 
 export default function CabangDuaPage() {
-  return <BranchDashboard slug="cabang-2" />;
+  redirect("/admin");
 }

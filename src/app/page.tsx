@@ -41,7 +41,6 @@ function HomeLoading() {
 }
 
 async function HomeContent() {
-  // Mengambil data terbaru pada saat request.
   await connection();
   await connectDB();
 
@@ -56,9 +55,9 @@ async function HomeContent() {
     nama: item.nama,
     slug: item.slug,
     foto: item.foto ?? "",
-    alamat: item.alamat,
-    jamOperasional: item.jamOperasional,
-    whatsapp: item.whatsapp,
+    alamat: item.alamat ?? "",
+    jamOperasional: item.jamOperasional ?? "",
+    whatsapp: item.whatsapp ?? "",
     deskripsi: item.deskripsi ?? "",
   }));
 
@@ -69,6 +68,14 @@ async function HomeContent() {
     durasiMenit: item.durasiMenit,
     harga: item.harga,
     deskripsi: item.deskripsi ?? "",
+    images: (item.images ?? []).map((image) => ({
+      url: image.url,
+      publicId: image.publicId,
+    })),
+    image: item.image ?? "",
+    targetGender: item.targetGender ?? "unisex",
+    cabang: (item.cabang ?? []).map((branchId) => branchId.toString()),
+    urutan: item.urutan ?? 0,
   }));
 
   const barbers: BarberPublic[] = barberData.map((item) => ({
@@ -81,11 +88,11 @@ async function HomeContent() {
   }));
 
   // Structured data SEO untuk setiap cabang aktif.
-  // Pastikan alamat dan nomor WhatsApp di database benar.
   const localBusinessSchema = {
     "@context": "https://schema.org",
     "@graph": branches.map((branch) => {
       const digits = branch.whatsapp.replace(/\D/g, "");
+
       const normalizedPhone = digits
         ? digits.startsWith("0")
           ? `+62${digits.slice(1)}`
@@ -137,11 +144,11 @@ async function HomeContent() {
       <main id="atas">
         <Hero />
         <div className="pole" aria-hidden="true" />
-        <ServicesSection layanan={services} />
+        {/* Layanan unggulan berdasarkan cabang */}
+        <ServicesSection layanan={services} cabang={branches} />
         <BarbersSection barber={barbers} />
         <BranchesSection cabang={branches} />
       </main>
-
       <Footer />
     </>
   );

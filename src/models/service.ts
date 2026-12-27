@@ -1,5 +1,12 @@
 import mongoose, { Schema, type Model } from "mongoose";
 
+export type ServiceTargetGender = "male" | "female" | "unisex";
+
+export interface ServiceImage {
+  url: string;
+  publicId: string;
+}
+
 export interface IService {
   nama: string;
   slug: string;
@@ -8,9 +15,31 @@ export interface IService {
   durasiMenit: number;
   harga: number;
   cabang: mongoose.Types.ObjectId[];
+  targetGender: ServiceTargetGender;
+  images: ServiceImage[];
+  image?: string;
+  imagePublicId?: string;
   aktif: boolean;
   urutan: number;
 }
+
+const ServiceImageSchema = new Schema<ServiceImage>(
+  {
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    publicId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+  },
+  {
+    _id: false,
+  },
+);
 
 const ServiceSchema = new Schema<IService>(
   {
@@ -52,6 +81,29 @@ const ServiceSchema = new Schema<IService>(
         ref: "Branch",
       },
     ],
+    targetGender: {
+      type: String,
+      enum: ["male", "female", "unisex"],
+      default: "unisex",
+      required: true,
+    },
+    images: {
+      type: [ServiceImageSchema],
+      default: [],
+      validate: {
+        validator: (images: ServiceImage[]) => images.length <= 4,
+        message: "Maksimal 4 foto untuk setiap layanan.",
+      },
+    },
+    // Kompatibilitas dengan data dan komponen foto versi lama.
+    image: {
+      type: String,
+      default: "",
+    },
+    imagePublicId: {
+      type: String,
+      default: "",
+    },
     aktif: {
       type: Boolean,
       default: true,
