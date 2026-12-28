@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { connectDB } from "@/lib/db";
 import { requireApiBranchAdmin } from "@/lib/api-authorization";
+import Branch from "@/models/branch";
 import Service, {
   type IService,
   type ServiceImage,
@@ -93,6 +94,9 @@ export async function GET() {
 
     await connectDB();
 
+    // Pastikan model Branch terdaftar sebelum populate dijalankan.
+    void Branch;
+
     const services = await Service.find({
       cabang: authorization.user.branchId,
     })
@@ -153,7 +157,6 @@ export async function POST(request: NextRequest) {
 
     const aktif = payload.aktif === undefined ? true : payload.aktif;
 
-    // Layanan baru tanpa pilihan target menggunakan default unisex.
     const targetGender = payload.targetGender === undefined ? "unisex" : payload.targetGender;
 
     if (!nama) {
@@ -219,8 +222,6 @@ export async function POST(request: NextRequest) {
       typeof payload.slug === "string" && payload.slug.trim() ? payload.slug : nama,
     );
 
-    // Membuat dokumen secara langsung agar tipe dokumen Mongoose
-    // dapat diinferensikan dengan benar oleh TypeScript.
     const serviceData: Partial<IService> = {
       nama,
       slug,

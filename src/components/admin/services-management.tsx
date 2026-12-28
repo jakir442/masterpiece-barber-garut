@@ -772,7 +772,7 @@ export default function ServicesManagement() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 p-3 sm:p-4 lg:p-6">
+    <main className="services-management mx-auto w-full max-w-7xl space-y-5 p-3 sm:p-4 lg:p-6">
       {/* Header */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
