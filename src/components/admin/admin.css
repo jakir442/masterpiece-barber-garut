@@ -1,4 +1,3 @@
-
 /* =========================================================
    MASTERPIECE BARBER — ADMIN THEME
    Warm Ivory: Cisurupan
@@ -123,8 +122,6 @@
 
 /* =========================================================
    SCROLLBAR — PAGE / VIEWPORT
-   Scrollbar utama browser berada pada elemen html,
-   bukan pada div .ad.
    ========================================================= */
 
 html:has(.ad[data-tema="ivory"]),
@@ -176,6 +173,185 @@ html:has(.ad[data-tema="ivory"]) body::-webkit-scrollbar-thumb:hover {
 html:has(.ad[data-tema="graphite"])::-webkit-scrollbar-thumb:hover,
 html:has(.ad[data-tema="graphite"]) body::-webkit-scrollbar-thumb:hover {
   background-color: #c9a23f;
+}
+
+/* =========================================================
+   SERVICES MANAGEMENT — THEME ADAPTATION
+   Khusus halaman layanan, tanpa mengubah halaman lain.
+   ========================================================= */
+
+/* Pastikan area halaman layanan mengikuti tema admin. */
+
+.ad .services-management {
+  min-height: 100%;
+  color: var(--ad-teks);
+  color-scheme: inherit;
+}
+
+/* =========================================================
+   GRAPHITE GOLD — SURFACE
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management {
+  background-color: transparent;
+  color: var(--ad-teks);
+}
+
+/* Override background Tailwind yang menyebabkan tampilan putih. */
+
+.ad[data-tema="graphite"] .services-management .bg-white,
+.ad[data-tema="graphite"] .services-management .bg-terang,
+.ad[data-tema="graphite"] .services-management .bg-permukaan {
+  background-color: var(--ad-permukaan);
+}
+
+/* Elemen dengan background terang yang sedikit berbeda. */
+
+.ad[data-tema="graphite"] .services-management .bg-gray-50,
+.ad[data-tema="graphite"] .services-management .bg-slate-50,
+.ad[data-tema="graphite"] .services-management .bg-zinc-50,
+.ad[data-tema="graphite"] .services-management .bg-neutral-50 {
+  background-color: var(--ad-samping);
+}
+
+.ad[data-tema="graphite"] .services-management .bg-gray-100,
+.ad[data-tema="graphite"] .services-management .bg-slate-100,
+.ad[data-tema="graphite"] .services-management .bg-zinc-100,
+.ad[data-tema="graphite"] .services-management .bg-neutral-100 {
+  background-color: var(--ad-permukaan-hover);
+}
+
+/* Hover surface. */
+
+.ad[data-tema="graphite"] .services-management .hover\:bg-gray-50:hover,
+.ad[data-tema="graphite"] .services-management .hover\:bg-slate-50:hover,
+.ad[data-tema="graphite"] .services-management .hover\:bg-zinc-50:hover {
+  background-color: var(--ad-permukaan-hover);
+}
+
+/* =========================================================
+   GRAPHITE GOLD — TEXT
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management .text-tinta,
+.ad[data-tema="graphite"] .services-management .text-gray-900,
+.ad[data-tema="graphite"] .services-management .text-gray-800,
+.ad[data-tema="graphite"] .services-management .text-gray-700,
+.ad[data-tema="graphite"] .services-management .text-slate-900,
+.ad[data-tema="graphite"] .services-management .text-slate-800,
+.ad[data-tema="graphite"] .services-management .text-slate-700,
+.ad[data-tema="graphite"] .services-management .text-zinc-900,
+.ad[data-tema="graphite"] .services-management .text-zinc-800 {
+  color: var(--ad-teks);
+}
+
+.ad[data-tema="graphite"] .services-management .text-redup,
+.ad[data-tema="graphite"] .services-management .text-gray-600,
+.ad[data-tema="graphite"] .services-management .text-gray-500,
+.ad[data-tema="graphite"] .services-management .text-slate-600,
+.ad[data-tema="graphite"] .services-management .text-slate-500,
+.ad[data-tema="graphite"] .services-management .text-zinc-600,
+.ad[data-tema="graphite"] .services-management .text-zinc-500 {
+  color: var(--ad-halus);
+}
+
+/* =========================================================
+   GRAPHITE GOLD — BORDERS
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management .border-garis,
+.ad[data-tema="graphite"] .services-management .border-gray-100,
+.ad[data-tema="graphite"] .services-management .border-gray-200,
+.ad[data-tema="graphite"] .services-management .border-slate-100,
+.ad[data-tema="graphite"] .services-management .border-slate-200,
+.ad[data-tema="graphite"] .services-management .border-zinc-100,
+.ad[data-tema="graphite"] .services-management .border-zinc-200 {
+  border-color: var(--ad-batas);
+}
+
+/* =========================================================
+   GRAPHITE GOLD — FORM CONTROLS
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management input,
+.ad[data-tema="graphite"] .services-management select,
+.ad[data-tema="graphite"] .services-management textarea {
+  color: var(--ad-teks);
+  color-scheme: dark;
+  border-color: var(--ad-batas);
+}
+
+.ad[data-tema="graphite"] .services-management input:not([type="checkbox"]):not([type="radio"]),
+.ad[data-tema="graphite"] .services-management select,
+.ad[data-tema="graphite"] .services-management textarea {
+  background-color: var(--ad-samping);
+}
+
+.ad[data-tema="graphite"] .services-management input::placeholder,
+.ad[data-tema="graphite"] .services-management textarea::placeholder {
+  color: var(--ad-redup);
+  opacity: 1;
+}
+
+.ad[data-tema="graphite"] .services-management select option {
+  background-color: var(--ad-permukaan);
+  color: var(--ad-teks);
+}
+
+.ad[data-tema="graphite"] .services-management input:focus,
+.ad[data-tema="graphite"] .services-management select:focus,
+.ad[data-tema="graphite"] .services-management textarea:focus {
+  border-color: var(--ad-aksen);
+}
+
+/* =========================================================
+   GRAPHITE GOLD — TABLES
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management table {
+  color: var(--ad-teks);
+}
+
+.ad[data-tema="graphite"] .services-management thead {
+  background-color: var(--ad-samping);
+  color: var(--ad-halus);
+}
+
+.ad[data-tema="graphite"] .services-management tbody tr {
+  border-color: var(--ad-batas);
+}
+
+.ad[data-tema="graphite"] .services-management tbody tr:hover {
+  background-color: var(--ad-permukaan-hover);
+}
+
+/* =========================================================
+   GRAPHITE GOLD — DIALOGS / MODALS
+   Berlaku untuk dialog yang masih berada di dalam wrapper .ad.
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management [role="dialog"] {
+  background-color: var(--ad-permukaan);
+  color: var(--ad-teks);
+  border-color: var(--ad-batas);
+}
+
+.ad[data-tema="graphite"] .services-management .bg-black\/50,
+.ad[data-tema="graphite"] .services-management .bg-black\/40,
+.ad[data-tema="graphite"] .services-management .bg-black\/30 {
+  background-color: rgb(0 0 0 / 65%);
+}
+
+/* =========================================================
+   GRAPHITE GOLD — ACCENT
+   ========================================================= */
+
+.ad[data-tema="graphite"] .services-management .text-aksen {
+  color: var(--ad-aksen);
+}
+
+.ad[data-tema="graphite"] .services-management .border-aksen {
+  border-color: var(--ad-aksen);
 }
 
 /* =========================================================
