@@ -1,0 +1,167 @@
+/* =========================================================
+   MASTERPIECE BARBER — EMPLOYEE WORKSPACE
+   Cisurupan      : Warm Ivory
+   Tarogong Kidul : Graphite Gold
+   ========================================================= */
+
+/* ---------- Warm Ivory: Cabang Cisurupan ---------- */
+
+.ky {
+  color-scheme: light;
+
+  --ky-dasar: #f6f3ed;
+  --ky-samping: #fffdf8;
+  --ky-permukaan: #ffffff;
+  --ky-permukaan-hover: #f0eadd;
+  --ky-teks: #252522;
+  --ky-halus: #55534d;
+  --ky-redup: #827e73;
+  --ky-batas: #e5dfd2;
+  --ky-aksen: #b68a2c;
+  --ky-aksen-hover: #9c7422;
+  --ky-di-aksen: #191919;
+
+  --ky-scroll-track: #eee9df;
+  --ky-scroll-thumb: #c5bca9;
+  --ky-scroll-hover: #a99d85;
+
+  min-height: 100dvh;
+  background: var(--ky-dasar);
+  color: var(--ky-teks);
+}
+
+/* ---------- Graphite Gold: Cabang Tarogong Kidul ---------- */
+
+.ky[data-tema="graphite"] {
+  color-scheme: dark;
+
+  --ky-dasar: #171819;
+  --ky-samping: #1e2022;
+  --ky-permukaan: #242628;
+  --ky-permukaan-hover: #303235;
+  --ky-teks: #f2f0e9;
+  --ky-halus: #cfcdc5;
+  --ky-redup: #999b9c;
+  --ky-batas: #393b3e;
+  --ky-aksen: #d0aa4e;
+  --ky-aksen-hover: #e2bd65;
+  --ky-di-aksen: #171819;
+
+  --ky-scroll-track: #202224;
+  --ky-scroll-thumb: #55585b;
+  --ky-scroll-hover: #777b7f;
+
+  background: var(--ky-dasar);
+  color: var(--ky-teks);
+}
+
+/* ---------- Reset dan interaksi ---------- */
+
+.ky,
+.ky * {
+  box-sizing: border-box;
+}
+
+.ky ::selection {
+  color: var(--ky-di-aksen);
+  background: var(--ky-aksen);
+}
+
+.ky a,
+.ky button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ky :focus-visible {
+  outline: 2px solid var(--ky-aksen);
+  outline-offset: 3px;
+}
+
+/* ---------- Scrollbar area portal ---------- */
+
+.ky,
+.ky * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ky-scroll-thumb) var(--ky-scroll-track);
+}
+
+.ky::-webkit-scrollbar,
+.ky *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.ky::-webkit-scrollbar-track,
+.ky *::-webkit-scrollbar-track {
+  background: var(--ky-scroll-track);
+}
+
+.ky::-webkit-scrollbar-thumb,
+.ky *::-webkit-scrollbar-thumb {
+  background: var(--ky-scroll-thumb);
+  border: 2px solid var(--ky-scroll-track);
+  border-radius: 999px;
+}
+
+.ky::-webkit-scrollbar-thumb:hover,
+.ky *::-webkit-scrollbar-thumb:hover {
+  background: var(--ky-scroll-hover);
+}
+
+/* ---------- Scrollbar utama browser ---------- */
+
+/* Cisurupan */
+html:has(.ky[data-tema="ivory"]) {
+  color-scheme: light;
+  scrollbar-color: #c5bca9 #eee9df;
+}
+
+/* Tarogong Kidul */
+html:has(.ky[data-tema="graphite"]) {
+  color-scheme: dark;
+  scrollbar-color: #55585b #202224;
+}
+
+/* Chromium, Edge, dan Safari */
+html:has(.ky[data-tema="ivory"])::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html:has(.ky[data-tema="ivory"])::-webkit-scrollbar-track {
+  background: #eee9df;
+}
+
+html:has(.ky[data-tema="ivory"])::-webkit-scrollbar-thumb {
+  background: #c5bca9;
+  border: 2px solid #eee9df;
+  border-radius: 999px;
+}
+
+html:has(.ky[data-tema="graphite"])::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html:has(.ky[data-tema="graphite"])::-webkit-scrollbar-track {
+  background: #202224;
+}
+
+html:has(.ky[data-tema="graphite"])::-webkit-scrollbar-thumb {
+  background: #55585b;
+  border: 2px solid #202224;
+  border-radius: 999px;
+}
+
+/* ---------- Animasi ramah aksesibilitas ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ky *,
+  .ky *::before,
+  .ky *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

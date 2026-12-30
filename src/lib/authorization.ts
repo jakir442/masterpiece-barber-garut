@@ -15,7 +15,9 @@ export async function requireUser() {
 
   await connectDB();
 
-  const user = await User.findById(session.userId).select("_id name email role branchId active");
+  const user = await User.findById(session.userId)
+    .select("_id name email role branchId employeeId active")
+    .lean();
 
   if (!user || !user.active) {
     redirect("/login");
@@ -43,7 +45,8 @@ export async function requireUser() {
     name: user.name,
     email: user.email,
     role: user.role,
-    branchId,
+    branchId: user.branchId?.toString() ?? null,
+    employeeId: user.employeeId ?? "",
   };
 }
 

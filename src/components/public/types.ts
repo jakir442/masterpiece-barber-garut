@@ -19,6 +19,7 @@ export type ServicePublic = {
 
 export type BarberPublic = {
   id: string;
+  slug: string;
   nama: string;
   foto: string;
   tingkat: string;

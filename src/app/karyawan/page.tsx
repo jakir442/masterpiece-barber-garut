@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
+
 import { requireUser } from "@/lib/authorization";
+import { connectDB } from "@/lib/db";
+import Branch from "@/models/branch";
 
 export const instant = false;
 
@@ -10,23 +13,19 @@ export default async function KaryawanPage() {
     redirect(user.role === "super_admin" ? "/super-admin" : "/admin");
   }
 
-  if (user.branchId === null) {
+  if (!user.branchId) {
     redirect("/login");
   }
 
-  const { connectDB } = await import("@/lib/db");
-  const Branch = (await import("@/models/branch")).default;
-
   await connectDB();
 
-  const branch = await Branch.findOne({
-    _id: user.branchId,
-    aktif: true,
-  })
-    .select("slug")
-    .lean();
+  const branch = await Branch.findById(user.branchId).select("_id slug aktif").lean();
 
-  if (!branch || !["cabang-1", "cabang-2"].includes(branch.slug)) {
+  if (!branch || !branch.aktif) {
+    redirect("/login");
+  }
+
+  if (branch.slug !== "cabang-1" && branch.slug !== "cabang-2") {
     redirect("/login");
   }
 

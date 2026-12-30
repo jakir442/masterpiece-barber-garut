@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { connectDB } from "@/lib/db";
 import Branch from "@/models/branch";
 import Service from "@/models/service";
-import Barber from "@/models/barber";
 
 import Header from "@/components/public/header";
 import { Hero } from "@/components/public/hero";
@@ -13,9 +12,39 @@ import { BarbersSection } from "@/components/public/barbers-section";
 import { BranchesSection } from "@/components/public/branches-section";
 import Footer from "@/components/public/footer";
 
-import type { BranchPublic, ServicePublic, BarberPublic } from "@/components/public/types";
+import type { BranchPublic, ServicePublic, ServiceImagePublic } from "@/components/public/types";
+import { getPublicBarberRatings } from "@/lib/public-ratings";
 
 const SITE_URL = "https://masterpiece-barber-garut.vercel.app";
+
+type IdLike = {
+  toString(): string;
+};
+
+type BranchQueryItem = {
+  _id: IdLike;
+  nama: string;
+  slug: string;
+  foto?: string | null;
+  alamat?: string | null;
+  jamOperasional?: string | null;
+  whatsapp?: string | null;
+  deskripsi?: string | null;
+};
+
+type ServiceQueryItem = {
+  _id: IdLike;
+  nama: string;
+  kategori: string;
+  durasiMenit: number;
+  harga: number;
+  deskripsi?: string | null;
+  images?: ServiceImagePublic[] | null;
+  image?: string | null;
+  targetGender?: "male" | "female" | "unisex";
+  cabang?: IdLike[] | null;
+  urutan?: number;
+};
 
 export default function Home() {
   return (
@@ -44,48 +73,51 @@ async function HomeContent() {
   await connection();
   await connectDB();
 
-  const [branchData, serviceData, barberData] = await Promise.all([
+  const [branchData, serviceData, ratingData] = await Promise.all([
     Branch.find({ aktif: true }).sort({ urutan: 1, nama: 1 }).lean(),
+
     Service.find({ aktif: true }).sort({ urutan: 1, nama: 1 }).lean(),
-    Barber.find({ aktif: true }).sort({ urutan: 1, nama: 1 }).lean(),
+
+    getPublicBarberRatings(),
   ]);
 
-  const branches: BranchPublic[] = branchData.map((item) => ({
-    id: item._id.toString(),
-    nama: item.nama,
-    slug: item.slug,
-    foto: item.foto ?? "",
-    alamat: item.alamat ?? "",
-    jamOperasional: item.jamOperasional ?? "",
-    whatsapp: item.whatsapp ?? "",
-    deskripsi: item.deskripsi ?? "",
-  }));
+  const branches: BranchPublic[] = (branchData as unknown as BranchQueryItem[]).map(
+    (item: BranchQueryItem) => ({
+      id: item._id.toString(),
+      nama: item.nama,
+      slug: item.slug,
+      foto: item.foto ?? "",
+      alamat: item.alamat ?? "",
+      jamOperasional: item.jamOperasional ?? "",
+      whatsapp: item.whatsapp ?? "",
+      deskripsi: item.deskripsi ?? "",
+    }),
+  );
 
-  const services: ServicePublic[] = serviceData.map((item) => ({
-    id: item._id.toString(),
-    nama: item.nama,
-    kategori: item.kategori,
-    durasiMenit: item.durasiMenit,
-    harga: item.harga,
-    deskripsi: item.deskripsi ?? "",
-    images: (item.images ?? []).map((image) => ({
-      url: image.url,
-      publicId: image.publicId,
-    })),
-    image: item.image ?? "",
-    targetGender: item.targetGender ?? "unisex",
-    cabang: (item.cabang ?? []).map((branchId) => branchId.toString()),
-    urutan: item.urutan ?? 0,
-  }));
+  const services: ServicePublic[] = (serviceData as unknown as ServiceQueryItem[]).map(
+    (item: ServiceQueryItem) => {
+      const images: ServiceImagePublic[] = (item.images ?? []).map((image: ServiceImagePublic) => ({
+        url: image.url,
+        publicId: image.publicId,
+      }));
 
-  const barbers: BarberPublic[] = barberData.map((item) => ({
-    id: item._id.toString(),
-    nama: item.nama,
-    foto: item.foto ?? "",
-    tingkat: item.tingkat,
-    pengalamanTahun: item.pengalamanTahun,
-    deskripsi: item.deskripsi ?? "",
-  }));
+      return {
+        id: item._id.toString(),
+        nama: item.nama,
+        kategori: item.kategori,
+        durasiMenit: item.durasiMenit,
+        harga: item.harga,
+        deskripsi: item.deskripsi ?? "",
+        images,
+        image: item.image ?? "",
+        targetGender: item.targetGender ?? "unisex",
+        cabang: (item.cabang ?? []).map((branchId: IdLike) => branchId.toString()),
+        urutan: item.urutan ?? 0,
+      };
+    },
+  );
+
+  const topBarbersByBranch = ratingData.topBarbersByBranch;
 
   // Structured data SEO untuk setiap cabang aktif.
   const localBusinessSchema = {
@@ -143,12 +175,16 @@ async function HomeContent() {
 
       <main id="atas">
         <Hero />
+
         <div className="pole" aria-hidden="true" />
-        {/* Layanan unggulan berdasarkan cabang */}
+
         <ServicesSection layanan={services} cabang={branches} />
-        <BarbersSection barber={barbers} />
+
+        <BarbersSection topBarbersByBranch={topBarbersByBranch} />
+
         <BranchesSection cabang={branches} />
       </main>
+
       <Footer />
     </>
   );
