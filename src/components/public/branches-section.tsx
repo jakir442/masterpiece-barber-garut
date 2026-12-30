@@ -39,14 +39,14 @@ const branchItemVariants = {
 };
 
 const bookingButtonClass =
-  "inline-flex min-h-12 w-full items-center justify-center gap-3 bg-aksen px-5 py-3 text-sm font-bold text-di-atas-aksen transition-colors duration-300 hover:bg-aksen-gelap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aksen sm:w-auto";
+  "relative z-30 inline-flex min-h-12 w-full items-center justify-center gap-3 bg-aksen px-5 py-3 text-sm font-bold text-di-atas-aksen transition-colors duration-300 hover:bg-aksen-gelap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aksen sm:w-auto";
 
 const detailButtonClass =
-  "inline-flex min-h-12 w-full items-center justify-center gap-3 border border-garis px-5 py-3 text-sm font-bold text-tinta transition-colors duration-300 hover:border-aksen hover:bg-permukaan-alternatif focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aksen sm:w-auto";
+  "relative z-30 inline-flex min-h-12 w-full items-center justify-center gap-3 border border-garis px-5 py-3 text-sm font-bold text-tinta transition-colors duration-300 hover:border-aksen hover:bg-permukaan-alternatif focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aksen sm:w-auto";
 
 /**
  * Foto lokal digunakan sebagai identitas visual setiap cabang.
- * Foto dari database tetap menjadi fallback untuk slug lainnya.
+ * Foto dari database menjadi fallback untuk slug lainnya.
  */
 function getBranchPhoto(branch: BranchPublic): string {
   if (branch.slug === "cabang-1") {
@@ -58,6 +58,18 @@ function getBranchPhoto(branch: BranchPublic): string {
   }
 
   return branch.foto || "";
+}
+
+function getBranchLocation(branch: BranchPublic): string {
+  if (branch.slug === "cabang-1") {
+    return "Cisurupan, Garut";
+  }
+
+  if (branch.slug === "cabang-2") {
+    return "Tarogong Kidul, Garut";
+  }
+
+  return branch.alamat || "Lokasi Masterpiece Barber";
 }
 
 export function BranchesSection({ cabang }: BranchesSectionProps) {
@@ -140,8 +152,16 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
               const branchPhoto = getBranchPhoto(branch);
               const whatsappNumber = (branch.whatsapp || "").replace(/\D/g, "");
 
-              const whatsappUrl = whatsappNumber
-                ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+              const normalizedWhatsapp = whatsappNumber
+                ? whatsappNumber.startsWith("0")
+                  ? `62${whatsappNumber.slice(1)}`
+                  : whatsappNumber.startsWith("62")
+                    ? whatsappNumber
+                    : whatsappNumber
+                : "";
+
+              const whatsappUrl = normalizedWhatsapp
+                ? `https://wa.me/${normalizedWhatsapp}?text=${encodeURIComponent(
                     `Halo, saya ingin booking di cabang ${branch.nama}.`,
                   )}`
                 : "";
@@ -152,17 +172,24 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
                   data-cabang={branch.slug}
                   variants={animationVariants}
                   whileHover={shouldReduceMotion ? undefined : { y: -5 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                  className="group flex min-w-0 flex-col overflow-hidden border border-garis border-t-2 border-t-aksen bg-permukaan shadow-sm transition-shadow duration-500 hover:shadow-xl hover:shadow-dasar/5"
+                  transition={{
+                    duration: 0.3,
+                    ease: "easeOut",
+                  }}
+                  className="group relative isolate flex min-w-0 flex-col overflow-hidden border border-garis border-t-2 border-t-aksen bg-permukaan shadow-sm transition-shadow duration-500 hover:shadow-xl hover:shadow-dasar/5"
                 >
-                  {/* Branch identity photo */}
+                  {/* Whole-card navigation layer */}
                   <Link
                     href={branchUrl}
                     aria-label={`Lihat detail cabang ${branch.nama}`}
-                    className="relative isolate block aspect-[16/10] overflow-hidden bg-abu focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-aksen sm:aspect-[16/9]"
+                    className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-aksen"
                   >
+                    <span className="sr-only">Lihat detail cabang {branch.nama}</span>
+                  </Link>
+
+                  {/* Branch identity photo */}
+                  <div className="relative z-20 isolate aspect-[16/10] overflow-hidden bg-abu sm:aspect-[16/9]">
                     {branchPhoto ? (
-                      // Foto lokal tidak membutuhkan konfigurasi remote image.
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={branchPhoto}
@@ -186,7 +213,7 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
                     {/* Image overlay */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-dasar/85 via-dasar/15 to-dasar/10 opacity-80 transition-opacity duration-500 group-hover:opacity-95"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-dasar/85 via-dasar/15 to-dasar/10 opacity-80 transition-opacity duration-500 group-hover:opacity-95"
                     />
 
                     {/* Brand label */}
@@ -210,11 +237,7 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
 
                         <p className="mt-2 flex items-center gap-2 text-xs text-terang/80 sm:text-sm">
                           <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-aksen" />
-                          {branch.slug === "cabang-1"
-                            ? "Cisurupan, Garut"
-                            : branch.slug === "cabang-2"
-                              ? "Tarogong Kidul, Garut"
-                              : branch.alamat || "Lokasi Masterpiece Barber"}
+                          {getBranchLocation(branch)}
                         </p>
                       </div>
 
@@ -222,10 +245,10 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
                         <ArrowUpRight aria-hidden="true" className="size-5 sm:size-6" />
                       </div>
                     </div>
-                  </Link>
+                  </div>
 
                   {/* Branch details */}
-                  <div className="flex flex-1 flex-col p-5 sm:p-7">
+                  <div className="relative z-20 flex flex-1 flex-col p-5 sm:p-7">
                     {branch.deskripsi && (
                       <p className="text-sm leading-7 text-redup sm:text-base">
                         {branch.deskripsi}
@@ -275,7 +298,7 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
                         <span>Lihat layanan dan reservasi cabang</span>
                       </div>
 
-                      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                      <div className="relative z-30 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <Link
                           href={branchUrl}
                           aria-label={`Lihat layanan dan detail ${branch.nama}`}
@@ -303,7 +326,7 @@ export function BranchesSection({ cabang }: BranchesSectionProps) {
                             />
                           </a>
                         ) : (
-                          <span className="inline-flex min-h-12 items-center justify-center border border-garis px-4 text-sm text-redup">
+                          <span className="relative z-30 inline-flex min-h-12 items-center justify-center border border-garis px-4 text-sm text-redup">
                             WhatsApp belum tersedia
                           </span>
                         )}
