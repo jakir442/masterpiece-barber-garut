@@ -5,6 +5,7 @@ export type ServiceImagePublic = {
 
 export type ServicePublic = {
   id: string;
+  slug: string;
   nama: string;
   kategori: string;
   durasiMenit: number;

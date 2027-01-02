@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 
 import { requireUser } from "@/lib/authorization";
 import SuperAdminWelcome from "@/components/super-admin/super-admin-welcome";
@@ -9,6 +10,8 @@ import SuperAdminMenu from "@/components/super-admin/super-admin-menu";
 export const instant = false;
 
 export default async function SuperAdminDashboardPage() {
+  await io();
+
   const user = await requireUser();
 
   if (user.role !== "super_admin") {

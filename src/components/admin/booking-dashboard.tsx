@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -33,6 +33,12 @@ interface Booking {
   createdAt?: string;
 }
 
+interface Employee {
+  _id: string;
+  employeeId: string;
+  name: string;
+}
+
 interface BookingDashboardProps {
   slug: string;
 }
@@ -47,10 +53,7 @@ interface BookingForm {
   catatan: string;
 }
 
-const statuses: {
-  value: BookingStatus | "";
-  label: string;
-}[] = [
+const statuses: { value: BookingStatus | ""; label: string }[] = [
   { value: "", label: "Semua status" },
   { value: "pending", label: "Menunggu" },
   { value: "confirmed", label: "Dikonfirmasi" },
@@ -65,6 +68,18 @@ function getLocalDate() {
   const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
+}
+
+function createEmptyForm(): BookingForm {
+  return {
+    namaPelanggan: "",
+    whatsappPelanggan: "",
+    namaBarber: "",
+    layanan: "",
+    tanggal: getLocalDate(),
+    jam: "10:00",
+    catatan: "",
+  };
 }
 
 function formatDate(value: string) {
@@ -105,56 +120,68 @@ function getStatusClass(status: BookingStatus) {
   }
 }
 
+function uniqueBookings(items: Booking[]): Booking[] {
+  const seen = new Set<string>();
+
+  return items.filter((booking) => {
+    const key = booking._id || booking.kodeBooking;
+
+    if (!key || seen.has(key)) return false;
+
+    seen.add(key);
+    return true;
+  });
+}
+
 export default function BookingDashboard({ slug }: BookingDashboardProps) {
   const isLight = slug === "cabang-1";
+
   const branchName =
     slug === "cabang-1" ? "Masterpiece Barber Cisurupan" : "Masterpiece Barber Tarogong Kidul";
 
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
   const [search, setSearch] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Loading pertama ditampilkan tanpa setState di dalam useEffect.
   const [loading, setLoading] = useState(true);
+  const [employeesLoading, setEmployeesLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const [form, setForm] = useState<BookingForm>({
-    namaPelanggan: "",
-    whatsappPelanggan: "",
-    namaBarber: "",
-    layanan: "",
-    tanggal: getLocalDate(),
-    jam: "10:00",
-    catatan: "",
-  });
+  // Mencegah permintaan POST ganda sebelum state React diperbarui.
+  const submittingRef = useRef(false);
+
+  const [form, setForm] = useState<BookingForm>(createEmptyForm);
 
   const surface = isLight ? "border-gray-200 bg-white" : "border-white/10 bg-[#222326]";
 
   const muted = isLight ? "text-gray-500" : "text-gray-400";
+
   const inputClass = isLight
     ? "border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:border-[#C9A23F]"
     : "border-white/10 bg-[#18191B] text-white placeholder:text-gray-500 focus:border-[#C9A23F]";
 
+  // Mengambil booking. Effect tidak mengubah state loading secara sinkron.
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const params = new URLSearchParams();
 
-    async function fetchBookings() {
-      setLoading(true);
-      setError("");
+    if (statusFilter) params.set("status", statusFilter);
+    if (dateFilter) params.set("tanggal", dateFilter);
+    if (search.trim()) params.set("search", search.trim());
 
+    async function loadBookings() {
       try {
-        const params = new URLSearchParams();
-
-        if (statusFilter) params.set("status", statusFilter);
-        if (dateFilter) params.set("tanggal", dateFilter);
-        if (search.trim()) params.set("search", search.trim());
-
         const response = await fetch(`/api/admin/bookings?${params.toString()}`, {
           cache: "no-store",
+          signal: controller.signal,
         });
 
         const result = await response.json();
@@ -163,31 +190,117 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
           throw new Error(result.message ?? "Gagal mengambil data booking.");
         }
 
-        if (active) {
-          setBookings(Array.isArray(result.data) ? result.data : []);
-        }
-      } catch (fetchError) {
-        if (active) {
-          setError(
-            fetchError instanceof Error
-              ? fetchError.message
-              : "Terjadi kesalahan saat mengambil booking.",
-          );
+        if (controller.signal.aborted) return;
+
+        setBookings(uniqueBookings(Array.isArray(result.data) ? result.data : []));
+        setError("");
+      } catch (fetchError: unknown) {
+        if (
+          !controller.signal.aborted &&
+          fetchError instanceof Error &&
+          fetchError.name !== "AbortError"
+        ) {
+          setError(fetchError.message || "Gagal mengambil data booking.");
         }
       } finally {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
-    void fetchBookings();
+    void loadBookings();
 
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [statusFilter, dateFilter, search, refreshKey]);
+
+  // Memuat daftar karyawan ketika form dibuka.
+  useEffect(() => {
+    if (!showForm) return;
+
+    const controller = new AbortController();
+
+    async function loadEmployees() {
+      try {
+        const response = await fetch("/api/admin/employees", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message ?? "Gagal memuat daftar karyawan.");
+        }
+
+        if (controller.signal.aborted) return;
+
+        const data: unknown = result.data;
+
+        if (!Array.isArray(data)) {
+          setEmployees([]);
+          return;
+        }
+
+        const activeEmployees = data.filter(
+          (employee): employee is Employee =>
+            typeof employee === "object" &&
+            employee !== null &&
+            typeof employee._id === "string" &&
+            typeof employee.name === "string" &&
+            typeof employee.employeeId === "string",
+        );
+
+        setEmployees(activeEmployees);
+      } catch (fetchError: unknown) {
+        if (
+          !controller.signal.aborted &&
+          fetchError instanceof Error &&
+          fetchError.name !== "AbortError"
+        ) {
+          setError(fetchError.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setEmployeesLoading(false);
+        }
+      }
+    }
+
+    void loadEmployees();
+
+    return () => controller.abort();
+  }, [showForm]);
+
+  function refreshBookings() {
+    setLoading(true);
+    setRefreshKey((value) => value + 1);
+  }
+
+  function toggleForm() {
+    const nextShowForm = !showForm;
+
+    setError("");
+    setNotice("");
+
+    if (nextShowForm) {
+      setEmployeesLoading(true);
+    }
+
+    setShowForm(nextShowForm);
+  }
 
   async function handleCreateBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (submittingRef.current) return;
+
+    if (!form.namaBarber) {
+      setError("Silakan pilih karyawan yang menangani booking.");
+      return;
+    }
+
+    submittingRef.current = true;
     setSubmitting(true);
     setError("");
     setNotice("");
@@ -205,31 +318,28 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
         throw new Error(result.message ?? "Booking gagal dibuat.");
       }
 
-      setForm({
-        namaPelanggan: "",
-        whatsappPelanggan: "",
-        namaBarber: "",
-        layanan: "",
-        tanggal: getLocalDate(),
-        jam: "10:00",
-        catatan: "",
-      });
-
+      setForm(createEmptyForm());
       setShowForm(false);
       setNotice(result.message ?? "Booking berhasil dibuat.");
+
+      // Tampilkan loading melalui event, lalu muat ulang data.
+      setLoading(true);
       setRefreshKey((value) => value + 1);
-    } catch (createError) {
+    } catch (createError: unknown) {
       setError(
         createError instanceof Error
           ? createError.message
           : "Terjadi kesalahan saat membuat booking.",
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
 
   async function updateStatus(bookingId: string, status: BookingStatus) {
+    if (updatingId) return;
+
     setUpdatingId(bookingId);
     setError("");
     setNotice("");
@@ -248,8 +358,10 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
       }
 
       setNotice(result.message ?? "Status booking berhasil diperbarui.");
+
+      setLoading(true);
       setRefreshKey((value) => value + 1);
-    } catch (updateError) {
+    } catch (updateError: unknown) {
       setError(
         updateError instanceof Error
           ? updateError.message
@@ -272,7 +384,7 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
     >
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         <Link
-          href={`/admin/${slug}`}
+          href="/admin"
           className={`mb-6 inline-flex items-center gap-2 text-sm transition hover:text-[#C9A23F] ${muted}`}
         >
           <ArrowLeft size={17} />
@@ -291,7 +403,7 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => setRefreshKey((value) => value + 1)}
+              onClick={refreshBookings}
               className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition hover:border-[#C9A23F] ${surface}`}
             >
               <RefreshCw size={16} />
@@ -300,11 +412,7 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
 
             <button
               type="button"
-              onClick={() => {
-                setShowForm((value) => !value);
-                setError("");
-                setNotice("");
-              }}
+              onClick={toggleForm}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C9A23F] px-4 py-3 text-sm font-semibold text-[#18191B] transition hover:bg-[#d8b654]"
             >
               {showForm ? <X size={17} /> : <Plus size={17} />}
@@ -337,20 +445,39 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
           <section className={`mb-8 rounded-2xl border p-5 sm:p-7 ${surface}`}>
             <h2 className="text-lg font-semibold">Buat Booking Baru</h2>
             <p className={`mt-1 text-sm ${muted}`}>
-              Harga akan diambil dari data layanan aktif di database.
+              Cabang mengikuti akun admin yang login. Pilih karyawan yang menangani booking ini.
             </p>
 
             <form
               onSubmit={handleCreateBooking}
               className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
+              <div className="text-sm font-medium">
+                <label htmlFor="bookingBranch">Cabang</label>
+                <input
+                  id="bookingBranch"
+                  value={branchName}
+                  readOnly
+                  disabled
+                  className={`mt-2 w-full cursor-not-allowed rounded-xl border px-4 py-3 opacity-70 ${inputClass}`}
+                />
+                <p className={`mt-1 text-xs font-normal ${muted}`}>
+                  Cabang ditentukan otomatis dari akun admin.
+                </p>
+              </div>
+
               <label className="text-sm font-medium">
                 Nama Pelanggan *
                 <input
                   required
                   maxLength={100}
                   value={form.namaPelanggan}
-                  onChange={(event) => setForm({ ...form, namaPelanggan: event.target.value })}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      namaPelanggan: event.target.value,
+                    }))
+                  }
                   className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none ${inputClass}`}
                   placeholder="Nama pelanggan"
                 />
@@ -363,14 +490,46 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                   maxLength={20}
                   value={form.whatsappPelanggan}
                   onChange={(event) =>
-                    setForm({
-                      ...form,
+                    setForm((current) => ({
+                      ...current,
                       whatsappPelanggan: event.target.value,
-                    })
+                    }))
                   }
                   className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none ${inputClass}`}
                   placeholder="08xxxxxxxxxx"
                 />
+              </label>
+
+              <label className="text-sm font-medium">
+                Karyawan / Barber *
+                <select
+                  required
+                  value={form.namaBarber}
+                  disabled={employeesLoading || employees.length === 0}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      namaBarber: event.target.value,
+                    }))
+                  }
+                  className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none disabled:cursor-not-allowed disabled:opacity-60 ${inputClass}`}
+                >
+                  <option value="">
+                    {employeesLoading
+                      ? "Memuat karyawan..."
+                      : employees.length === 0
+                        ? "Karyawan tidak tersedia"
+                        : "Pilih karyawan"}
+                  </option>
+                  {employees.map((employee) => (
+                    <option key={employee._id} value={employee.name}>
+                      {employee.employeeId} — {employee.name}
+                    </option>
+                  ))}
+                </select>
+                <span className={`mt-1 block text-xs font-normal ${muted}`}>
+                  Daftar karyawan mengikuti cabang akun admin.
+                </span>
               </label>
 
               <label className="text-sm font-medium">
@@ -379,24 +538,18 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                   required
                   maxLength={150}
                   value={form.layanan}
-                  onChange={(event) => setForm({ ...form, layanan: event.target.value })}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      layanan: event.target.value,
+                    }))
+                  }
                   className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none ${inputClass}`}
-                  placeholder="Masukkan nama layanan aktif"
+                  placeholder="Masukkan nama layanan"
                 />
                 <span className={`mt-1 block text-xs font-normal ${muted}`}>
-                  Harus sama persis dengan nama layanan di database.
+                  Nama layanan harus sesuai data layanan aktif.
                 </span>
-              </label>
-
-              <label className="text-sm font-medium">
-                Nama Barber
-                <input
-                  maxLength={100}
-                  value={form.namaBarber}
-                  onChange={(event) => setForm({ ...form, namaBarber: event.target.value })}
-                  className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none ${inputClass}`}
-                  placeholder="Nama barber (opsional)"
-                />
               </label>
 
               <label className="text-sm font-medium">
@@ -404,8 +557,14 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                 <input
                   required
                   type="date"
+                  min={getLocalDate()}
                   value={form.tanggal}
-                  onChange={(event) => setForm({ ...form, tanggal: event.target.value })}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      tanggal: event.target.value,
+                    }))
+                  }
                   className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none ${inputClass}`}
                 />
               </label>
@@ -416,7 +575,12 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                   required
                   type="time"
                   value={form.jam}
-                  onChange={(event) => setForm({ ...form, jam: event.target.value })}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      jam: event.target.value,
+                    }))
+                  }
                   className={`mt-2 w-full rounded-xl border px-4 py-3 outline-none ${inputClass}`}
                 />
               </label>
@@ -427,7 +591,12 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                   maxLength={1000}
                   rows={3}
                   value={form.catatan}
-                  onChange={(event) => setForm({ ...form, catatan: event.target.value })}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      catatan: event.target.value,
+                    }))
+                  }
                   className={`mt-2 w-full resize-y rounded-xl border px-4 py-3 outline-none ${inputClass}`}
                   placeholder="Catatan tambahan (opsional)"
                 />
@@ -435,7 +604,7 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
 
               <div className="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-3">
                 <button
-                  disabled={submitting}
+                  disabled={submitting || employeesLoading || employees.length === 0}
                   type="submit"
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C9A23F] px-5 py-3 font-semibold text-[#18191B] transition hover:bg-[#d8b654] disabled:cursor-not-allowed disabled:opacity-60"
                 >
@@ -497,7 +666,10 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                 <Search size={17} className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} />
                 <input
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => {
+                    setLoading(true);
+                    setSearch(event.target.value);
+                  }}
                   className={`w-full rounded-xl border py-3 pl-10 pr-4 text-sm outline-none ${inputClass}`}
                   placeholder="Cari nama, kode, WhatsApp..."
                 />
@@ -507,7 +679,10 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                 <span className="sr-only">Filter status</span>
                 <select
                   value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value)}
+                  onChange={(event) => {
+                    setLoading(true);
+                    setStatusFilter(event.target.value);
+                  }}
                   className={`w-full rounded-xl border px-3 py-3 text-sm outline-none ${inputClass}`}
                 >
                   {statuses.map((item) => (
@@ -523,7 +698,10 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
                 <input
                   type="date"
                   value={dateFilter}
-                  onChange={(event) => setDateFilter(event.target.value)}
+                  onChange={(event) => {
+                    setLoading(true);
+                    setDateFilter(event.target.value);
+                  }}
                   className={`w-full rounded-xl border px-3 py-3 text-sm outline-none ${inputClass}`}
                 />
               </label>
@@ -642,7 +820,7 @@ export default function BookingDashboard({ slug }: BookingDashboardProps) {
         </section>
 
         <footer className={`mt-6 text-xs ${muted}`}>
-          Data booking ditampilkan sesuai cabang akun yang sedang login.
+          Cabang mengikuti akun admin yang sedang login.
         </footer>
       </div>
     </main>

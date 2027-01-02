@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "@fontsource/oswald/500.css";
 import "@fontsource/oswald/700.css";
 import "./globals.css";
@@ -85,6 +86,12 @@ export default function RootLayout({
       <body className="antialiased">
         {children}
         {modal}
+
+        <Script
+          src="https://viora-ai-widget.vercel.app/widget.js"
+          data-organization-id="org_3OJd99L806xFLpY6PyjDynx182P"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
