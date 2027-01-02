@@ -9,6 +9,7 @@ import {
   MapPin,
   Scissors,
   Star,
+  EyeOff,
 } from "lucide-react";
 import { FaInstagram, FaTiktok } from "react-icons/fa";
 import type { IconType } from "react-icons";
@@ -155,7 +156,7 @@ async function BarberDetailContent({ params, searchParams }: BarberPageProps) {
       ? rawFrom
       : barber.branches[0]?.slug;
 
-  // Pertahankan asal cabang ketika berpindah halaman ulasan.
+  // Pertahankan cabang asal saat berpindah halaman ulasan.
   const getReviewPageHref = (pageNumber: number) => {
     const search = new URLSearchParams({
       page: String(pageNumber),
@@ -332,59 +333,47 @@ async function BarberDetailContent({ params, searchParams }: BarberPageProps) {
               </div>
             )}
 
+            {/* Arahkan pelanggan memilih layanan sebelum booking */}
+            {returnBranchSlug && (
+              <div className="mt-8 rounded-2xl border border-[#C9A23F]/25 bg-[#C9A23F]/[0.06] p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#C9A23F]/10 text-[#C9A23F]">
+                    <Scissors size={21} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <h2 className="font-bold text-[#F3F4F6]">
+                      Ingin potong rambut bersama {barber.nama}?
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-[#B8BDC4]">
+                      Pilih model rambut atau layanan yang kamu inginkan melalui halaman cabang,
+                      lalu lanjutkan proses booking.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href={`/cabang/${returnBranchSlug}#layanan`}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C9A23F] px-6 py-3.5 text-sm font-bold text-[#18191B] transition hover:bg-[#E2C56D] sm:w-auto"
+                >
+                  <Scissors size={17} />
+                  Pilih Model Rambut & Layanan
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+            )}
+
             {/* Tombol menuju form rating */}
             <a
               href="#beri-rating"
-              className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#C9A23F] px-6 py-3.5 text-sm font-bold text-[#18191B] transition hover:bg-[#E2C56D]"
+              className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-bold text-[#F3F4F6] transition hover:border-[#C9A23F]/70 hover:text-[#E2C56D]"
             >
-              <Star size={17} className="fill-current" />
+              <Star size={17} />
               Beri Rating
             </a>
           </div>
         </div>
       </section>
-
-      {/* Cabang tempat barber bertugas */}
-      {barber.branches.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
-          <div className="mb-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A23F]">
-              Lokasi Bertugas
-            </p>
-            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">Cabang Masterpiece</h2>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {barber.branches.map((branch) => (
-              <Link
-                key={branch.id}
-                href={`/cabang/${branch.slug}`}
-                className="group rounded-2xl border border-white/10 bg-white/[0.025] p-5 transition hover:border-[#C9A23F]/50 hover:bg-white/[0.045]"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#C9A23F]/10 text-[#C9A23F]">
-                    <MapPin size={20} />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-bold transition group-hover:text-[#E2C56D]">
-                      {branch.nama}
-                    </h3>
-                    <p className="mt-2 text-sm leading-6 text-[#B8BDC4]">
-                      {branch.alamat || "Alamat belum tersedia."}
-                    </p>
-                  </div>
-
-                  <ArrowRight
-                    size={18}
-                    className="mt-1 shrink-0 text-[#777B80] transition group-hover:translate-x-1 group-hover:text-[#C9A23F]"
-                  />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Ringkasan rating */}
       <section className="border-y border-white/10 bg-[#202124]">
@@ -443,11 +432,6 @@ async function BarberDetailContent({ params, searchParams }: BarberPageProps) {
         </div>
       </section>
 
-      {/* Form rating */}
-      <section className="mx-auto max-w-7xl px-5 pt-12 sm:px-8 sm:pt-16 lg:px-10">
-        <BarberRatingForm barberName={barber.nama} barberSlug={barber.slug} />
-      </section>
-
       {/* Ulasan pelanggan */}
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -497,9 +481,29 @@ async function BarberDetailContent({ params, searchParams }: BarberPageProps) {
                     <RatingStars rating={review.rating} size={16} />
                   </div>
 
-                  <p className="mt-4 flex-1 whitespace-pre-line break-words text-sm leading-7 text-[#D0D2D5]">
-                    {review.komentar.trim() || "Pelanggan memberikan rating tanpa komentar."}
-                  </p>
+                  {review.komentarDisembunyikan ? (
+                    <div className="mt-4 flex-1 rounded-xl border border-white/10 bg-white/[0.035] p-4">
+                      <div className="flex items-start gap-2.5">
+                        <EyeOff
+                          size={17}
+                          className="mt-0.5 shrink-0 text-[#B8BDC4]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-sm font-semibold text-[#D0D2D5]">
+                            Teks ulasan disembunyikan
+                          </p>
+                          <p className="mt-1.5 text-sm leading-6 text-[#92969B]">
+                            Teks ulasan disembunyikan karena tidak memenuhi standar komunitas.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-4 flex-1 whitespace-pre-line break-words text-sm leading-7 text-[#D0D2D5]">
+                      {review.komentar.trim() || "Pelanggan memberikan rating tanpa komentar."}
+                    </p>
+                  )}
                 </article>
               ))}
             </div>
@@ -582,6 +586,56 @@ async function BarberDetailContent({ params, searchParams }: BarberPageProps) {
           </div>
         )}
       </section>
+
+      {/* Form rating */}
+      <section
+        id="beri-rating"
+        className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-12 sm:px-8 sm:pt-16 lg:px-10"
+      >
+        <BarberRatingForm barberName={barber.nama} barberSlug={barber.slug} />
+      </section>
+
+      {/* Cabang tempat barber bertugas */}
+      {barber.branches.length > 0 && (
+        <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
+          <div className="mb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A23F]">
+              Lokasi Bertugas
+            </p>
+            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">Cabang Masterpiece</h2>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {barber.branches.map((branch) => (
+              <Link
+                key={branch.id}
+                href={`/cabang/${branch.slug}`}
+                className="group rounded-2xl border border-white/10 bg-white/[0.025] p-5 transition hover:border-[#C9A23F]/50 hover:bg-white/[0.045]"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#C9A23F]/10 text-[#C9A23F]">
+                    <MapPin size={20} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-bold transition group-hover:text-[#E2C56D]">
+                      {branch.nama}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-[#B8BDC4]">
+                      {branch.alamat || "Alamat belum tersedia."}
+                    </p>
+                  </div>
+
+                  <ArrowRight
+                    size={18}
+                    className="mt-1 shrink-0 text-[#777B80] transition group-hover:translate-x-1 group-hover:text-[#C9A23F]"
+                  />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="border-t border-white/10 bg-[#141517]">

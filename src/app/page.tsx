@@ -35,6 +35,7 @@ type BranchQueryItem = {
 type ServiceQueryItem = {
   _id: IdLike;
   nama: string;
+  slug: string;
   kategori: string;
   durasiMenit: number;
   harga: number;
@@ -104,6 +105,7 @@ async function HomeContent() {
       return {
         id: item._id.toString(),
         nama: item.nama,
+        slug: item.slug,
         kategori: item.kategori,
         durasiMenit: item.durasiMenit,
         harga: item.harga,

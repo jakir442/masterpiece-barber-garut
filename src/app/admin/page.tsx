@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -8,6 +9,7 @@ import {
   Clock3,
   MapPin,
   Scissors,
+  Settings2,
   ShieldCheck,
   TrendingUp,
   Users,
@@ -44,9 +46,54 @@ const shortcuts = [
     href: "/admin/laporan",
     icon: TrendingUp,
   },
+  {
+    title: "Pengaturan Cabang",
+    description: "Atur alamat, jam operasional, dan WhatsApp kantor.",
+    href: "/admin/pengaturan",
+    icon: Settings2,
+  },
 ];
 
-export default async function AdminPage() {
+const stats = [
+  {
+    title: "Booking",
+    description: "Jadwal pelanggan",
+    value: "—",
+    note: "Data booking belum terhubung",
+    icon: CalendarDays,
+  },
+  {
+    title: "Pendapatan",
+    description: "Transaksi cabang",
+    value: "—",
+    note: "Data transaksi belum terhubung",
+    icon: TrendingUp,
+  },
+  {
+    title: "Karyawan",
+    description: "Tim operasional",
+    value: "—",
+    note: "Data karyawan belum terhubung",
+    icon: Users,
+  },
+  {
+    title: "Performa",
+    description: "Aktivitas operasional",
+    value: "—",
+    note: "Data laporan belum terhubung",
+    icon: Activity,
+  },
+];
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<AdminDashboardSkeleton />}>
+      <AdminDashboard />
+    </Suspense>
+  );
+}
+
+async function AdminDashboard() {
   const user = await requireUser();
 
   if (user.role !== "admin") {
@@ -59,7 +106,6 @@ export default async function AdminPage() {
 
   await connectDB();
 
-  // Cabang ditentukan berdasarkan akun yang sedang login.
   const branch = await Branch.findOne({
     _id: user.branchId,
     aktif: true,
@@ -86,37 +132,6 @@ export default async function AdminPage() {
     year: "numeric",
     timeZone: "Asia/Jakarta",
   }).format(new Date());
-
-  const stats = [
-    {
-      title: "Booking",
-      description: "Jadwal pelanggan",
-      value: "—",
-      note: "Data booking belum terhubung",
-      icon: CalendarDays,
-    },
-    {
-      title: "Pendapatan",
-      description: "Transaksi cabang",
-      value: "—",
-      note: "Data transaksi belum terhubung",
-      icon: TrendingUp,
-    },
-    {
-      title: "Karyawan",
-      description: "Tim operasional",
-      value: "—",
-      note: "Data karyawan belum terhubung",
-      icon: Users,
-    },
-    {
-      title: "Performa",
-      description: "Aktivitas operasional",
-      value: "—",
-      note: "Data laporan belum terhubung",
-      icon: Activity,
-    },
-  ];
 
   return (
     <div className="space-y-8">
@@ -265,7 +280,7 @@ export default async function AdminPage() {
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           {shortcuts.map((item) => {
             const Icon = item.icon;
 
@@ -324,6 +339,21 @@ export default async function AdminPage() {
           Panel administrasi cabang
         </p>
       </footer>
+    </div>
+  );
+}
+
+function AdminDashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Memuat dashboard" className="space-y-6">
+      <div className="h-28 animate-pulse rounded-2xl bg-[var(--ad-permukaan)]" />
+      <div className="h-64 animate-pulse rounded-2xl bg-[var(--ad-permukaan)]" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-2xl bg-[var(--ad-permukaan)]" />
+        ))}
+      </div>
+      <span className="sr-only">Memuat data dashboard...</span>
     </div>
   );
 }

@@ -8,6 +8,15 @@ export interface IRating {
   rating: number;
   komentar: string;
   namaPelanggan: string;
+
+  balasan: string;
+  dibalasAt?: Date | null;
+
+  komentarDisembunyikan: boolean;
+  alasanModerasi: string;
+  dimoderasiAt?: Date | null;
+  dimoderasiOleh?: mongoose.Types.ObjectId | null;
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -65,6 +74,36 @@ const RatingSchema = new Schema<IRating>(
       trim: true,
       maxlength: [100, "Nama maksimal 100 karakter."],
     },
+    balasan: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Balasan maksimal 500 karakter."],
+      default: "",
+    },
+    dibalasAt: {
+      type: Date,
+      default: null,
+    },
+    komentarDisembunyikan: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    alasanModerasi: {
+      type: String,
+      trim: true,
+      maxlength: [300, "Alasan moderasi maksimal 300 karakter."],
+      default: "",
+    },
+    dimoderasiAt: {
+      type: Date,
+      default: null,
+    },
+    dimoderasiOleh: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -73,8 +112,6 @@ const RatingSchema = new Schema<IRating>(
   },
 );
 
-// Booking yang memiliki rating tetap hanya boleh memiliki satu rating.
-// Rating tanpa booking tidak memiliki bookingId sehingga tidak bertabrakan.
 RatingSchema.index(
   { bookingId: 1 },
   {
@@ -90,6 +127,11 @@ RatingSchema.index({
   branchId: 1,
   barberProfileId: 1,
   rating: -1,
+});
+
+RatingSchema.index({
+  barberUserId: 1,
+  createdAt: -1,
 });
 
 const Rating: Model<IRating> =

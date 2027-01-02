@@ -13,6 +13,7 @@ export type BarberReviewPublic = {
   id: string;
   rating: number;
   komentar: string;
+  komentarDisembunyikan: boolean;
   namaPelanggan: string;
   createdAt: string;
 };
@@ -83,6 +84,7 @@ type RatingReviewResult = {
   _id: mongoose.Types.ObjectId;
   rating: number;
   komentar?: string;
+  komentarDisembunyikan?: boolean;
   namaPelanggan: string;
   createdAt: Date;
 };
@@ -170,26 +172,30 @@ export async function getPublicBarberDetail(
   });
 
   const totalPages = Math.max(1, Math.ceil(totalRatings / REVIEWS_PER_PAGE));
-
   const normalizedPage = Number.isFinite(requestedPage) ? Math.floor(requestedPage) : 1;
-
   const currentPage = Math.min(totalPages, Math.max(1, normalizedPage));
 
   const reviewDocuments = (await Rating.find(ratingFilter)
-    .select("_id rating komentar namaPelanggan createdAt")
+    .select("_id rating komentar komentarDisembunyikan namaPelanggan createdAt")
     .sort({ createdAt: -1, _id: -1 })
     .skip((currentPage - 1) * REVIEWS_PER_PAGE)
     .limit(REVIEWS_PER_PAGE)
     .lean()
     .exec()) as RatingReviewResult[];
 
-  const reviews: BarberReviewPublic[] = reviewDocuments.map((review) => ({
-    id: review._id.toString(),
-    rating: review.rating,
-    komentar: review.komentar ?? "",
-    namaPelanggan: review.namaPelanggan,
-    createdAt: review.createdAt.toISOString(),
-  }));
+  const reviews: BarberReviewPublic[] = reviewDocuments.map((review) => {
+    const komentarDisembunyikan = review.komentarDisembunyikan === true;
+
+    return {
+      id: review._id.toString(),
+      rating: review.rating,
+      // Jangan kirim teks asli ke komponen publik ketika ulasan dimoderasi.
+      komentar: komentarDisembunyikan ? "" : (review.komentar ?? ""),
+      komentarDisembunyikan,
+      namaPelanggan: review.namaPelanggan,
+      createdAt: review.createdAt.toISOString(),
+    };
+  });
 
   return {
     id: barber._id.toString(),

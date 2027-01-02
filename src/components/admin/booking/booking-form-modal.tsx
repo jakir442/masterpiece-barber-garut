@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { readApiResponse } from "@/lib/api-response";
 
@@ -107,9 +107,7 @@ function normalizeBranches(value: unknown): BookingBranch[] {
   return value
     .filter(
       (item): item is Record<string, unknown> =>
-        typeof item === "object" &&
-        item !== null &&
-        typeof (item as Record<string, unknown>)._id === "string",
+        typeof item === "object" && item !== null && typeof item._id === "string",
     )
     .map((item) => ({
       _id: String(item._id),
@@ -127,9 +125,7 @@ function normalizeEmployees(value: unknown): BookingEmployee[] {
   return value
     .filter(
       (item): item is Record<string, unknown> =>
-        typeof item === "object" &&
-        item !== null &&
-        typeof (item as Record<string, unknown>)._id === "string",
+        typeof item === "object" && item !== null && typeof item._id === "string",
     )
     .map((item) => ({
       _id: String(item._id),
@@ -157,14 +153,21 @@ export default function BookingFormModal({
   const [employeeError, setEmployeeError] = useState("");
   const [formError, setFormError] = useState("");
 
-  // Memuat seluruh cabang aktif yang boleh dipilih untuk booking.
+  // Ref mencegah submit ganda; state digunakan untuk tampilan tombol.
+  const submittingRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  /*
+   * Endpoint cabang harus mengembalikan cabang yang sesuai
+   * dengan akun admin yang sedang login.
+   *
+   * Cabang pertama dari respons tersebut dipilih otomatis.
+   * Admin tidak dapat mengganti cabang melalui formulir.
+   */
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadBranches() {
-      setLoadingBranches(true);
-      setBranchError("");
-
+    async function loadBranch() {
       try {
         const response = await fetch("/api/admin/bookings/branches", {
           method: "GET",
@@ -175,16 +178,14 @@ export default function BookingFormModal({
         const result = await readApiResponse(response);
 
         if (!response.ok) {
-          throw new Error(
-            result.message || "Gagal mengambil daftar cabang. Periksa API cabang booking.",
-          );
+          throw new Error(result.message || "Gagal mengambil cabang akun admin.");
         }
 
         const list = normalizeBranches(result.data);
 
         if (list.length === 0) {
           throw new Error(
-            "Belum ada cabang aktif yang dikembalikan API. Pastikan Cabang 1 dan Cabang 2 tersimpan dengan status aktif.",
+            "Cabang akun admin tidak ditemukan. Periksa pengaturan cabang akun dan API booking.",
           );
         }
 
@@ -192,32 +193,27 @@ export default function BookingFormModal({
           return;
         }
 
-        setBranches(list);
+        const currentBranch = list[0];
 
-        setForm((current) => {
-          const branchExists = list.some((branch) => branch._id === current.branchId);
+        setBranches([currentBranch]);
+        setBranchError("");
+        setLoadingEmployees(true);
 
-          // Pertahankan cabang saat mengedit booking.
-          if (current.branchId && branchExists) {
-            return current;
-          }
-
-          // Jangan otomatis memilih cabang untuk booking baru.
-          return {
-            ...current,
-            branchId: "",
-            barberId: "",
-          };
-        });
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
+        setForm((current) => ({
+          ...current,
+          branchId: currentBranch._id,
+          barberId: current.branchId === currentBranch._id ? current.barberId : "",
+        }));
+      } catch (error: unknown) {
+        if (controller.signal.aborted) {
           return;
         }
 
-        if (!controller.signal.aborted) {
-          setBranchError(error instanceof Error ? error.message : "Gagal mengambil daftar cabang.");
-          setBranches([]);
-        }
+        setBranches([]);
+        setLoadingEmployees(false);
+        setBranchError(
+          error instanceof Error ? error.message : "Gagal mengambil cabang akun admin.",
+        );
       } finally {
         if (!controller.signal.aborted) {
           setLoadingBranches(false);
@@ -225,26 +221,22 @@ export default function BookingFormModal({
       }
     }
 
-    void loadBranches();
+    void loadBranch();
 
     return () => controller.abort();
   }, []);
 
-  // Memuat karyawan hanya setelah cabang dipilih.
+  /*
+   * Karyawan dimuat otomatis berdasarkan cabang akun admin.
+   */
   useEffect(() => {
+    if (!form.branchId) {
+      return;
+    }
+
     const controller = new AbortController();
 
     async function loadEmployees() {
-      setEmployees([]);
-      setEmployeeError("");
-
-      if (!form.branchId) {
-        setLoadingEmployees(false);
-        return;
-      }
-
-      setLoadingEmployees(true);
-
       try {
         const params = new URLSearchParams({
           branchId: form.branchId,
@@ -259,7 +251,7 @@ export default function BookingFormModal({
         const result = await readApiResponse(response);
 
         if (!response.ok) {
-          throw new Error(result.message || "Gagal mengambil karyawan untuk cabang ini.");
+          throw new Error(result.message || "Gagal mengambil daftar karyawan cabang.");
         }
 
         const list = normalizeEmployees(result.data);
@@ -269,6 +261,7 @@ export default function BookingFormModal({
         }
 
         setEmployees(list);
+        setEmployeeError("");
 
         setForm((current) => {
           const employeeExists = list.some((employee) => employee._id === current.barberId);
@@ -282,16 +275,15 @@ export default function BookingFormModal({
             barberId: "",
           };
         });
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
+      } catch (error: unknown) {
+        if (controller.signal.aborted) {
           return;
         }
 
-        if (!controller.signal.aborted) {
-          setEmployeeError(
-            error instanceof Error ? error.message : "Gagal mengambil daftar karyawan.",
-          );
-        }
+        setEmployees([]);
+        setEmployeeError(
+          error instanceof Error ? error.message : "Gagal mengambil daftar karyawan.",
+        );
       } finally {
         if (!controller.signal.aborted) {
           setLoadingEmployees(false);
@@ -309,17 +301,7 @@ export default function BookingFormModal({
       ...current,
       [field]: value,
     }));
-  }
 
-  function selectBranch(branchId: string) {
-    setForm((current) => ({
-      ...current,
-      branchId,
-      barberId: "",
-    }));
-
-    setEmployees([]);
-    setEmployeeError("");
     setFormError("");
   }
 
@@ -334,6 +316,11 @@ export default function BookingFormModal({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (submittingRef.current || saving) {
+      return;
+    }
+
     setFormError("");
 
     const namaPelanggan = form.namaPelanggan.trim();
@@ -341,8 +328,13 @@ export default function BookingFormModal({
     const layanan = form.layanan.trim();
     const catatan = form.catatan.trim();
 
-    if (!form.branchId) {
-      setFormError("Silakan pilih cabang terlebih dahulu.");
+    if (loadingBranches || !form.branchId) {
+      setFormError("Cabang akun admin belum berhasil dimuat.");
+      return;
+    }
+
+    if (loadingEmployees) {
+      setFormError("Tunggu sampai daftar karyawan selesai dimuat.");
       return;
     }
 
@@ -354,7 +346,7 @@ export default function BookingFormModal({
       !form.tanggal ||
       !form.jam
     ) {
-      setFormError("Lengkapi cabang, pelanggan, WhatsApp, karyawan, layanan, tanggal, dan jam.");
+      setFormError("Lengkapi nama pelanggan, WhatsApp, karyawan, layanan, tanggal, dan jam.");
       return;
     }
 
@@ -366,36 +358,47 @@ export default function BookingFormModal({
     const selectedBranch = branches.find((branch) => branch._id === form.branchId);
 
     if (!selectedBranch) {
-      setFormError("Cabang yang dipilih tidak valid. Muat ulang daftar cabang.");
+      setFormError("Cabang akun admin tidak valid. Muat ulang formulir.");
       return;
     }
 
     const selectedEmployee = employees.find((employee) => employee._id === form.barberId);
 
     if (!selectedEmployee) {
-      setFormError("Pilih karyawan aktif dari cabang yang dipilih.");
+      setFormError("Pilih karyawan yang tersedia pada cabang akun admin.");
       return;
     }
+
+    // Ref hanya diakses dalam event handler, bukan saat render.
+    submittingRef.current = true;
+    setIsSubmitting(true);
 
     try {
       await onSubmit({
         ...form,
+        branchId: selectedBranch._id,
         namaPelanggan,
         whatsappPelanggan,
         layanan,
         catatan,
       });
-    } catch (error) {
+    } catch (error: unknown) {
       setFormError(error instanceof Error ? error.message : "Gagal menyimpan booking.");
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   }
 
-  const selectedBranch = branches.find((branch) => branch._id === form.branchId);
+  const selectedBranch = branches[0];
+  const isBusy = saving || isSubmitting;
 
   const canSubmit =
-    !saving &&
+    !isBusy &&
     !loadingBranches &&
     !loadingEmployees &&
+    !branchError &&
+    !employeeError &&
     Boolean(form.branchId) &&
     Boolean(form.barberId) &&
     employees.some((employee) => employee._id === form.barberId);
@@ -404,7 +407,7 @@ export default function BookingFormModal({
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) {
+        if (event.target === event.currentTarget && !isBusy) {
           onClose();
         }
       }}
@@ -429,14 +432,14 @@ export default function BookingFormModal({
             </h2>
 
             <p className="mt-2 text-sm text-[var(--ad-redup)]">
-              Pilih cabang terlebih dahulu. Setelah itu, pilih karyawan dari cabang tersebut.
+              Cabang mengikuti akun admin yang sedang login. Pilih karyawan yang menangani booking.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            disabled={saving}
+            disabled={isBusy}
             aria-label="Tutup formulir"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ad-batas)] text-[var(--ad-teks)] disabled:opacity-50"
           >
@@ -445,55 +448,46 @@ export default function BookingFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {/* Pilih cabang terlebih dahulu */}
           <div>
             <label
               htmlFor="booking-branch"
               className="mb-1.5 block text-sm font-medium text-[var(--ad-teks)]"
             >
-              Cabang *
+              Cabang akun admin
             </label>
 
-            <select
-              id="booking-branch"
-              required
-              value={form.branchId}
-              onChange={(event) => selectBranch(event.target.value)}
-              disabled={saving || branches.length === 0}
-              className={inputClass}
-            >
-              <option value="">
-                {loadingBranches
-                  ? "Memuat daftar cabang..."
-                  : branchError
-                    ? "Gagal memuat cabang"
-                    : branches.length === 0
-                      ? "Tidak ada cabang tersedia"
-                      : "Pilih cabang booking"}
-              </option>
+            <div className="relative">
+              <input
+                id="booking-branch"
+                type="text"
+                value={loadingBranches ? "Memuat cabang akun..." : (selectedBranch?.nama ?? "")}
+                readOnly
+                disabled
+                aria-describedby="booking-branch-description"
+                className={inputClass}
+                placeholder="Cabang akun admin"
+              />
 
-              {branches.map((branch) => (
-                <option key={branch._id} value={branch._id}>
-                  {branch.nama}
-                </option>
-              ))}
-            </select>
+              {loadingBranches && (
+                <LoaderCircle
+                  size={17}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--ad-redup)]"
+                />
+              )}
+            </div>
+
+            <p id="booking-branch-description" className="mt-1 text-xs text-[var(--ad-redup)]">
+              Cabang terisi otomatis dan tidak dapat diubah oleh admin.
+            </p>
 
             {branchError && (
               <p role="alert" className="mt-1 text-xs text-red-500">
                 {branchError}
               </p>
             )}
-
-            {!loadingBranches && !branchError && branches.length > 0 && (
-              <p className="mt-1 text-xs text-[var(--ad-redup)]">
-                {branches.length} cabang tersedia untuk booking.
-              </p>
-            )}
           </div>
 
-          {/* Kolom karyawan baru muncul sesudah cabang dipilih */}
-          {form.branchId && (
+          {!loadingBranches && !branchError && (
             <div>
               <label
                 htmlFor="booking-employee"
@@ -502,28 +496,41 @@ export default function BookingFormModal({
                 Karyawan / Barber *
               </label>
 
-              <select
-                id="booking-employee"
-                required
-                value={form.barberId}
-                onChange={(event) => selectEmployee(event.target.value)}
-                disabled={loadingEmployees || saving || employees.length === 0}
-                className={inputClass}
-              >
-                <option value="">
-                  {loadingEmployees
-                    ? "Memuat karyawan..."
-                    : employees.length > 0
-                      ? "Pilih ID dan nama karyawan"
-                      : "Belum ada karyawan aktif di cabang ini"}
-                </option>
-
-                {employees.map((employee) => (
-                  <option key={employee._id} value={employee._id}>
-                    {employee.employeeId} — {employee.name}
+              <div className="relative">
+                <select
+                  id="booking-employee"
+                  required
+                  value={form.barberId}
+                  onChange={(event) => selectEmployee(event.target.value)}
+                  disabled={
+                    loadingEmployees || isBusy || employees.length === 0 || Boolean(employeeError)
+                  }
+                  className={inputClass}
+                >
+                  <option value="">
+                    {loadingEmployees
+                      ? "Memuat karyawan..."
+                      : employeeError
+                        ? "Gagal memuat karyawan"
+                        : employees.length > 0
+                          ? "Pilih ID dan nama karyawan"
+                          : "Belum ada karyawan aktif"}
                   </option>
-                ))}
-              </select>
+
+                  {employees.map((employee) => (
+                    <option key={employee._id} value={employee._id}>
+                      {employee.employeeId} — {employee.name}
+                    </option>
+                  ))}
+                </select>
+
+                {loadingEmployees && (
+                  <LoaderCircle
+                    size={17}
+                    className="absolute right-9 top-1/2 -translate-y-1/2 animate-spin text-[var(--ad-redup)]"
+                  />
+                )}
+              </div>
 
               {employeeError && (
                 <p role="alert" className="mt-1 text-xs text-red-500">
@@ -531,9 +538,9 @@ export default function BookingFormModal({
                 </p>
               )}
 
-              {selectedBranch && (
+              {!loadingEmployees && !employeeError && employees.length > 0 && (
                 <p className="mt-1 text-xs text-[var(--ad-redup)]">
-                  Karyawan aktif di {selectedBranch.nama}.
+                  {employees.length} karyawan aktif tersedia.
                 </p>
               )}
             </div>
@@ -552,7 +559,7 @@ export default function BookingFormModal({
                 onChange={(event) => updateField("namaPelanggan", event.target.value)}
                 className={inputClass}
                 placeholder="Nama lengkap"
-                disabled={saving}
+                disabled={isBusy}
               />
             </label>
 
@@ -569,7 +576,7 @@ export default function BookingFormModal({
                 onChange={(event) => updateField("whatsappPelanggan", event.target.value)}
                 className={inputClass}
                 placeholder="08xxxxxxxxxx"
-                disabled={saving}
+                disabled={isBusy}
               />
             </label>
 
@@ -585,7 +592,7 @@ export default function BookingFormModal({
                 onChange={(event) => updateField("layanan", event.target.value)}
                 className={inputClass}
                 placeholder="Contoh: Wolfcut + Mullet"
-                disabled={saving}
+                disabled={isBusy}
               />
 
               <span className="mt-1 block text-xs text-[var(--ad-redup)]">Diisi manual.</span>
@@ -610,9 +617,9 @@ export default function BookingFormModal({
                   onChange={(event) =>
                     updateField("harga", event.target.value === "" ? 0 : Number(event.target.value))
                   }
-                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-[var(--ad-teks)] outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-[var(--ad-teks)] outline-none disabled:opacity-60"
                   placeholder="25000"
-                  disabled={saving}
+                  disabled={isBusy}
                 />
               </div>
 
@@ -632,7 +639,7 @@ export default function BookingFormModal({
                 value={form.tanggal}
                 onChange={(event) => updateField("tanggal", event.target.value)}
                 className={inputClass}
-                disabled={saving}
+                disabled={isBusy}
               />
             </label>
 
@@ -645,7 +652,7 @@ export default function BookingFormModal({
                 value={form.jam}
                 onChange={(event) => updateField("jam", event.target.value)}
                 className={inputClass}
-                disabled={saving}
+                disabled={isBusy}
               />
             </label>
           </div>
@@ -660,7 +667,7 @@ export default function BookingFormModal({
               onChange={(event) => updateField("catatan", event.target.value)}
               className={`${inputClass} resize-y py-3`}
               placeholder="Catatan tambahan (opsional)"
-              disabled={saving}
+              disabled={isBusy}
             />
           </label>
 
@@ -677,7 +684,7 @@ export default function BookingFormModal({
             <button
               type="button"
               onClick={onClose}
-              disabled={saving}
+              disabled={isBusy}
               className="min-h-11 rounded-xl border border-[var(--ad-batas)] px-5 text-sm font-semibold text-[var(--ad-teks)] disabled:opacity-50"
             >
               Batal
@@ -685,12 +692,16 @@ export default function BookingFormModal({
 
             <button
               type="submit"
-              disabled={!canSubmit}
+              disabled={!canSubmit || isSubmitting}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ad-aksen)] px-5 text-sm font-semibold text-[var(--ad-di-aksen)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving && <LoaderCircle size={16} className="animate-spin" />}
+              {(saving || isSubmitting) && <LoaderCircle size={16} className="animate-spin" />}
 
-              {saving ? "Menyimpan..." : booking ? "Simpan perubahan" : "Buat booking"}
+              {saving || isSubmitting
+                ? "Menyimpan..."
+                : booking
+                  ? "Simpan perubahan"
+                  : "Buat booking"}
             </button>
           </div>
         </form>
